@@ -1,0 +1,6 @@
+.env
+.state/
+agent-workspace/
+__pycache__/
+*.py[cod]
+.DS_Store
