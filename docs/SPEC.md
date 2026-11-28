@@ -16,7 +16,7 @@ Timeweb, учениками, ChatPlace и персональными данны�
 
 ## Assumptions
 
-1. Целевая среда MVP — macOS, Windows через WSL2 или Ubuntu с Python 3.10+.
+1. Целевая среда MVP — macOS, Windows через WSL2 или Ubuntu с Python 3.9+.
 2. У ученицы есть ChatGPT-план, включающий Codex, и она самостоятельно проходит
    официальную авторизацию Codex на своём сервере.
 3. Telegram-бот создаётся ученицей через BotFather; токен вводится локально на
@@ -29,7 +29,7 @@ Timeweb, учениками, ChatPlace и персональными данны�
 
 ## Tech Stack
 
-- Python 3.10+ без веб-фреймворка.
+- Python 3.9+ без веб-фреймворка.
 - Telegram Bot API через стандартную библиотеку Python.
 - `codex exec --ephemeral` как простой учебный транспорт к Codex.
 - `unittest` для модульных и интеграционных тестов без сетевых секретов.

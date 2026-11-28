@@ -26,7 +26,7 @@
 ## Требования
 
 - macOS, Windows с WSL2 или Ubuntu;
-- Python 3.10+;
+- Python 3.9 или новее;
 - установленный Codex CLI;
 - вход в Codex через поддерживаемую ChatGPT-подписку;
 - Telegram-бот от `@BotFather` и ваш numeric Telegram ID.

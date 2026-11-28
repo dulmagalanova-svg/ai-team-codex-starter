@@ -22,20 +22,20 @@ class ConfigTest(unittest.TestCase):
             env = {
                 "AGENT_NAME": "helper",
                 "TELEGRAM_BOT_TOKEN": "123456:TEST_TOKEN_VALUE",
-                "TELEGRAM_OWNER_ID": "138743168",
+                "TELEGRAM_OWNER_ID": "42424242",
                 "AGENT_WORKSPACE": str(root / "workspace"),
                 "AGENT_STATE_DIR": str(root / "state"),
                 "AGENT_ATTACHMENTS_DIR": str(root / "attachments"),
             }
             with patch.dict(os.environ, env, clear=True):
                 config = load_config()
-            self.assertEqual(138743168, config.owner_id)
+            self.assertEqual(42424242, config.owner_id)
             self.assertEqual((root / "workspace").resolve(), config.workspace)
 
     def test_missing_or_invalid_secrets_fail_closed(self):
         base = {
             "AGENT_NAME": "helper",
-            "TELEGRAM_OWNER_ID": "138743168",
+            "TELEGRAM_OWNER_ID": "42424242",
             "AGENT_WORKSPACE": "/tmp/helper/workspace",
             "AGENT_STATE_DIR": "/tmp/helper/state",
             "AGENT_ATTACHMENTS_DIR": "/tmp/helper/attachments",
@@ -52,7 +52,7 @@ class ConfigTest(unittest.TestCase):
         env = {
             "AGENT_NAME": "helper",
             "TELEGRAM_BOT_TOKEN": "123456:TEST_TOKEN_VALUE",
-            "TELEGRAM_OWNER_ID": "138743168",
+            "TELEGRAM_OWNER_ID": "42424242",
             "AGENT_WORKSPACE": "relative/workspace",
             "AGENT_STATE_DIR": "/tmp/helper/state",
             "AGENT_ATTACHMENTS_DIR": "/tmp/helper/attachments",
