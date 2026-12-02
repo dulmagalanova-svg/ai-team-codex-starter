@@ -1,4 +1,4 @@
-"""Read-only checks for the student installation."""
+"""Non-mutating checks for the student installation."""
 
 from __future__ import annotations
 
@@ -8,6 +8,7 @@ import subprocess
 from pathlib import Path
 
 from src.config import ConfigError, load_config, load_env_file
+from src.sandbox import bubblewrap_ready
 
 
 def main() -> int:
@@ -15,6 +16,7 @@ def main() -> int:
     load_env_file(root / ".env")
     checks = []
     checks.append(("Python 3", True))
+    checks.append(("Bubblewrap для безопасной записи найден", bubblewrap_ready()))
     codex = shutil.which("codex")
     checks.append(("Codex CLI найден", bool(codex)))
     authenticated = False
