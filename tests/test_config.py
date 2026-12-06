@@ -26,11 +26,13 @@ class ConfigTest(unittest.TestCase):
                 "AGENT_WORKSPACE": str(root / "workspace"),
                 "AGENT_STATE_DIR": str(root / "state"),
                 "AGENT_ATTACHMENTS_DIR": str(root / "attachments"),
+                "GROQ_API_KEY": "gsk_example_voice_key",
             }
             with patch.dict(os.environ, env, clear=True):
                 config = load_config()
             self.assertEqual(42424242, config.owner_id)
             self.assertEqual((root / "workspace").resolve(), config.workspace)
+            self.assertEqual("gsk_example_voice_key", config.groq_api_key)
 
     def test_missing_or_invalid_secrets_fail_closed(self):
         base = {

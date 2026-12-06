@@ -24,6 +24,7 @@ class Config:
     workspace: Path
     state_dir: Path
     attachments_dir: Path
+    groq_api_key: str | None
 
 
 def load_env_file(path: Path) -> None:
@@ -81,4 +82,5 @@ def load_config() -> Config:
         workspace=_absolute_path("AGENT_WORKSPACE"),
         state_dir=_absolute_path("AGENT_STATE_DIR"),
         attachments_dir=_absolute_path("AGENT_ATTACHMENTS_DIR"),
+        groq_api_key=os.environ.get("GROQ_API_KEY") or None,
     )

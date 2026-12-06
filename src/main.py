@@ -9,6 +9,7 @@ from .codex import CodexRunner
 from .config import load_config, load_env_file
 from .runtime import Runtime
 from .telegram import TelegramClient
+from .voice import GroqTranscriber
 
 
 def main() -> None:
@@ -18,6 +19,9 @@ def main() -> None:
         TelegramClient(config.telegram_token, config.owner_id),
         CodexRunner(config.workspace),
         config.state_dir,
+        transcriber=GroqTranscriber(config.groq_api_key) if config.groq_api_key else None,
+        attachments_dir=config.attachments_dir,
+        workspace=config.workspace,
     ).run_forever()
 
 

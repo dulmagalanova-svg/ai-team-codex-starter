@@ -1,4 +1,8 @@
+import tempfile
 import unittest
+from io import BytesIO
+from pathlib import Path
+from unittest.mock import patch
 
 from src.telegram import TelegramClient, Update
 
@@ -15,6 +19,123 @@ class TelegramTest(unittest.TestCase):
         client = TelegramClient("123456:TEST_TOKEN_VALUE", 42, request=lambda *_: {})
         self.assertIsNone(client.parse_update({"update_id": 1, "message": {"chat": {"id": 42}, "photo": []}}))
         self.assertIsNone(client.parse_update({}))
+
+    def test_accepts_owner_voice_and_rejects_stranger_voice(self):
+        client = TelegramClient("123456:TEST_TOKEN_VALUE", 42, request=lambda *_: {})
+        owner = client.parse_update({
+            "update_id": 10,
+            "message": {
+                "chat": {"id": 42},
+                "from": {"id": 42},
+                "voice": {"file_id": "voice-owner"},
+            },
+        })
+        stranger = client.parse_update({
+            "update_id": 11,
+            "message": {
+                "chat": {"id": 99},
+                "from": {"id": 99},
+                "voice": {"file_id": "voice-stranger"},
+            },
+        })
+        self.assertEqual(Update(10, 42, "", "voice-owner"), owner)
+        self.assertIsNone(stranger)
+
+    def test_accepts_owner_document_with_caption_and_rejects_stranger(self):
+        client = TelegramClient("123456:TEST_TOKEN_VALUE", 42, request=lambda *_: {})
+        owner = client.parse_update({
+            "update_id": 12,
+            "message": {
+                "chat": {"id": 42},
+                "from": {"id": 42},
+                "caption": "Сделай краткое резюме",
+                "document": {
+                    "file_id": "document-owner",
+                    "file_name": "brief.pdf",
+                    "mime_type": "application/pdf",
+                    "file_size": 1234,
+                },
+            },
+        })
+        stranger = client.parse_update({
+            "update_id": 13,
+            "message": {
+                "chat": {"id": 99},
+                "from": {"id": 99},
+                "document": {"file_id": "document-stranger", "file_name": "x.pdf"},
+            },
+        })
+        self.assertEqual("document-owner", owner.document_file_id)
+        self.assertEqual("brief.pdf", owner.document_file_name)
+        self.assertEqual("Сделай краткое резюме", owner.text)
+        self.assertEqual(1234, owner.document_file_size)
+        self.assertIsNone(stranger)
+
+    def test_download_voice_resolves_file_then_downloads_it(self):
+        calls = []
+
+        def request(method, params):
+            calls.append((method, params))
+            return {"ok": True, "result": {"file_path": "voice/file_1.oga"}}
+
+        def download(remote_path, destination):
+            calls.append(("download", remote_path, destination.name))
+            destination.write_bytes(b"voice")
+
+        client = TelegramClient(
+            "123456:TEST_TOKEN_VALUE", 42, request=request, download=download
+        )
+        with tempfile.TemporaryDirectory() as directory:
+            destination = Path(directory) / "voice.oga"
+            client.download_voice("file-id", destination)
+            self.assertEqual(b"voice", destination.read_bytes())
+        self.assertEqual(("getFile", {"file_id": "file-id"}), calls[0])
+        self.assertEqual(("download", "voice/file_1.oga", "voice.oga"), calls[1])
+
+    def test_download_document_and_send_document_use_file_transport(self):
+        calls = []
+
+        def request(method, params):
+            calls.append((method, params))
+            return {"ok": True, "result": {"file_path": "documents/report.pdf"}}
+
+        def download(remote_path, destination):
+            calls.append(("download", remote_path, destination.name))
+            destination.write_bytes(b"pdf")
+
+        def upload(path, caption):
+            calls.append(("upload", path.name, caption))
+
+        client = TelegramClient(
+            "123456:TEST_TOKEN_VALUE", 42, request=request, download=download,
+            upload=upload,
+        )
+        with tempfile.TemporaryDirectory() as directory:
+            destination = Path(directory) / "report.pdf"
+            client.download_document("file-id", destination)
+            client.send_document(destination, "Готово")
+        self.assertEqual(("download", "documents/report.pdf", "report.pdf"), calls[1])
+        self.assertEqual(("upload", "report.pdf", "Готово"), calls[2])
+
+    def test_default_document_upload_builds_multipart_request(self):
+        captured = {}
+
+        def urlopen(request, timeout):
+            captured["request"] = request
+            captured["timeout"] = timeout
+            return BytesIO(b'{"ok": true}')
+
+        client = TelegramClient("123456:TEST_TOKEN_VALUE", 42, request=lambda *_: {})
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "result.txt"
+            path.write_text("hello", encoding="utf-8")
+            with patch("src.telegram.urllib.request.urlopen", side_effect=urlopen):
+                client.send_document(path, "Готово")
+        body = captured["request"].data
+        self.assertIn(b'name="chat_id"', body)
+        self.assertIn(b"42", body)
+        self.assertIn(b'filename="result.txt"', body)
+        self.assertIn(b"hello", body)
 
     def test_poll_advances_offset_and_send_uses_owner(self):
         calls = []
