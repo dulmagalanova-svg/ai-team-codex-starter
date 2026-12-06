@@ -57,6 +57,7 @@ class RuntimeTest(unittest.TestCase):
             Runtime(telegram, FakeCodex(), state, transcriber=transcriber).tick()
             self.assertEqual(["Ответ: Надиктованная задача"], telegram.sent)
             self.assertIn("Надиктованная задача", (state / "history.jsonl").read_text())
+            self.assertEqual(".ogg", transcriber.path.suffix)
             self.assertFalse(transcriber.path.exists())
 
     def test_voice_without_key_returns_setup_hint(self):
