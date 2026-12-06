@@ -75,6 +75,19 @@ class StarterUpdateTest(unittest.TestCase):
             self.assertFalse((root / "escape").exists())
             self.assertEqual("OLD = True\n", (target / "src" / "main.py").read_text())
 
+    def test_accepts_github_root_directory_entry(self):
+        with tempfile.TemporaryDirectory() as directory:
+            target = self.make_target(Path(directory))
+            output = io.BytesIO()
+            with zipfile.ZipFile(output, "w") as archive:
+                archive.writestr("ai-team-codex-starter-main/", b"")
+                archive.writestr("ai-team-codex-starter-main/src/main.py", b"NEW = True\n")
+                archive.writestr("ai-team-codex-starter-main/start.sh", b"start\n")
+                archive.writestr("ai-team-codex-starter-main/voice_setup.py", b"voice\n")
+
+            apply_archive(target, output.getvalue(), validator=lambda _: None)
+            self.assertEqual("NEW = True\n", (target / "src" / "main.py").read_text())
+
     def test_rolls_back_overwrites_and_new_files_when_validation_fails(self):
         with tempfile.TemporaryDirectory() as directory:
             target = self.make_target(Path(directory))
