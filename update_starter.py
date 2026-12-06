@@ -57,10 +57,12 @@ def safe_archive_files(data: bytes) -> dict[Path, bytes]:
     with archive:
         for info in archive.infolist():
             name = PurePosixPath(info.filename)
-            if name.is_absolute() or ".." in name.parts or len(name.parts) < 2:
+            if name.is_absolute() or ".." in name.parts:
                 raise UpdateError("архив содержит небезопасный путь")
             if info.is_dir():
                 continue
+            if len(name.parts) < 2:
+                raise UpdateError("архив содержит небезопасный путь")
             file_type = (info.external_attr >> 16) & 0o170000
             if file_type == 0o120000:
                 raise UpdateError("симлинки в архиве обновления запрещены")
