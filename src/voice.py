@@ -30,6 +30,7 @@ def _multipart_request(api_key: str, path: Path, model: str) -> dict:
         data=b"".join(parts),
         headers={
             "Authorization": f"Bearer {api_key}",
+            "User-Agent": "ai-team-codex-starter/1.0",
             "Content-Type": f"multipart/form-data; boundary={boundary}",
         },
         method="POST",
