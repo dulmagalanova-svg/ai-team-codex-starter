@@ -40,7 +40,7 @@ class Runtime:
                 "Голосовые ещё не настроены. В терминале запустите: python3 voice_setup.py"
             )
             return None
-        path = self.attachments_dir / f"voice-{uuid.uuid4().hex}.oga"
+        path = self.attachments_dir / f"voice-{uuid.uuid4().hex}.ogg"
         try:
             self.telegram.download_voice(update.voice_file_id, path)
             return self.transcriber.transcribe(path)
