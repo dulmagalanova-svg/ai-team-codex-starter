@@ -15,6 +15,7 @@ from .file_exchange import (
     prepare_inbox_path,
     resolve_outbox_file,
 )
+from .workspace import list_skills, prepare_workspace
 
 
 class Runtime:
@@ -31,6 +32,45 @@ class Runtime:
         self.attachments_dir.mkdir(parents=True, exist_ok=True, mode=0o700)
         inferred_workspace = getattr(codex, "workspace", self.state_dir / "workspace")
         self.workspace = Path(workspace or inferred_workspace)
+        self.workspace_status = prepare_workspace(self.workspace)
+
+    def _command_reply(self, text: str) -> str | None:
+        command = text.split(maxsplit=1)[0].lower()
+        if command == "/start":
+            return (
+                "Агент готов. Напишите задачу обычным сообщением. "
+                "Команды: /skills — навыки, /doctor — проверка записи."
+            )
+        if command == "/help":
+            return (
+                "Команды: /start — начало, /skills — установленные навыки, "
+                "/doctor — проверка рабочей папки. Навыки можно создавать и "
+                "редактировать обычными сообщениями."
+            )
+        if command == "/doctor":
+            self.workspace_status = prepare_workspace(self.workspace)
+            if self.workspace_status.writable:
+                return (
+                    "Диагностика рабочей папки\n"
+                    "Запись навыков: доступна\n"
+                    "Папка навыков: .agents/skills\n"
+                    "Можно создавать и обновлять навыки через Telegram."
+                )
+            return (
+                "Диагностика рабочей папки\n"
+                "Запись навыков: недоступна\n"
+                f"Причина: {self.workspace_status.message}\n"
+                "Попросите администратора проверить владельца и права "
+                "agent-workspace. Не открывайте доступ ко всему серверу."
+            )
+        if command == "/skills":
+            skills = list_skills(self.workspace)
+            if not skills:
+                return "Навыки пока не созданы."
+            return "Установленные навыки:\n" + "\n".join(
+                f"• {name}" for name in skills
+            )
+        return None
 
     def _voice_text(self, update) -> str | None:
         if not update.voice_file_id:
@@ -131,6 +171,13 @@ class Runtime:
         if not updates and getattr(self.telegram, "next_offset", starting_offset) > starting_offset:
             self._write_offset(self.telegram.next_offset)
         for update in updates:
+            if update.text and not update.voice_file_id and not update.document_file_id:
+                command_reply = self._command_reply(update.text)
+                if command_reply is not None:
+                    self.telegram.send(command_reply)
+                    self._write_offset(update.update_id + 1)
+                    processed += 1
+                    continue
             try:
                 text = self._incoming_text(update)
             except FileExchangeError:
@@ -154,13 +201,10 @@ class Runtime:
                 self._write_offset(update.update_id + 1)
                 processed += 1
                 continue
-            if text.split(maxsplit=1)[0].lower() == "/start":
-                answer = "Агент готов. Напишите задачу обычным сообщением."
-            else:
-                try:
-                    answer = self.codex.ask(text, self._history())
-                except Exception:
-                    answer = "Не удалось обработать запрос. Проверьте подключение Codex и повторите."
+            try:
+                answer = self.codex.ask(text, self._history())
+            except Exception:
+                answer = "Не удалось обработать запрос. Проверьте подключение Codex и повторите."
             clean_answer = self._send_answer(answer)
             self._remember("user", text)
             self._remember("assistant", clean_answer)
