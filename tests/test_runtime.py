@@ -1,9 +1,11 @@
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from src.runtime import Runtime
 from src.telegram import Update
+from src.workspace import WorkspaceStatus
 
 
 class FakeTelegram:
@@ -16,7 +18,11 @@ class FakeTelegram:
 
 
 class FakeCodex:
+    def __init__(self):
+        self.calls = []
+
     def ask(self, text, history):
+        self.calls.append((text, history))
         return "Ответ: " + text
 
 
@@ -48,6 +54,71 @@ class RuntimeTest(unittest.TestCase):
             telegram = FakeTelegram([Update(1, 42, "/start")])
             Runtime(telegram, FakeCodex(), Path(directory)).tick()
             self.assertIn("готов", telegram.sent[0].lower())
+
+    def test_doctor_reports_workspace_write_without_calling_codex_or_history(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            telegram = FakeTelegram([Update(2, 42, "/doctor")])
+            codex = FakeCodex()
+
+            Runtime(telegram, codex, root / "state", workspace=root / "workspace").tick()
+
+            self.assertIn("Запись навыков: доступна", telegram.sent[0])
+            self.assertIn(".agents/skills", telegram.sent[0])
+            self.assertEqual([], codex.calls)
+            self.assertFalse((root / "state" / "history.jsonl").exists())
+
+    def test_doctor_explains_unwritable_workspace_without_calling_codex(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            telegram = FakeTelegram([Update(3, 42, "/doctor")])
+            codex = FakeCodex()
+            denied = WorkspaceStatus(
+                False,
+                root / "workspace" / ".agents" / "skills",
+                "Запись в рабочую папку недоступна: denied",
+            )
+            with patch("src.runtime.prepare_workspace", return_value=denied):
+                Runtime(
+                    telegram,
+                    codex,
+                    root / "state",
+                    workspace=root / "workspace",
+                ).tick()
+
+            self.assertIn("Запись навыков: недоступна", telegram.sent[0])
+            self.assertIn("администратор", telegram.sent[0].lower())
+            self.assertEqual([], codex.calls)
+
+    def test_skills_lists_only_ready_skills_without_calling_codex_or_history(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            workspace = root / "workspace"
+            skill = workspace / ".agents" / "skills" / "goal-planner"
+            skill.mkdir(parents=True)
+            (skill / "SKILL.md").write_text("goal", encoding="utf-8")
+            telegram = FakeTelegram([Update(4, 42, "/skills")])
+            codex = FakeCodex()
+
+            Runtime(telegram, codex, root / "state", workspace=workspace).tick()
+
+            self.assertIn("goal-planner", telegram.sent[0])
+            self.assertEqual([], codex.calls)
+            self.assertFalse((root / "state" / "history.jsonl").exists())
+
+    def test_skills_has_clear_empty_state(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            telegram = FakeTelegram([Update(5, 42, "/skills")])
+
+            Runtime(
+                telegram,
+                FakeCodex(),
+                root / "state",
+                workspace=root / "workspace",
+            ).tick()
+
+            self.assertEqual("Навыки пока не созданы.", telegram.sent[0])
 
     def test_voice_is_transcribed_then_answered_and_temp_file_removed(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -115,14 +186,15 @@ class RuntimeTest(unittest.TestCase):
                 ])
                 Runtime(telegram, FakeCodex(), root / ("state-" + name.replace("/", "_")), workspace=workspace).tick()
                 self.assertIn("не принят", telegram.sent[0].lower())
-            self.assertFalse((workspace / "inbox").exists())
+            self.assertTrue((workspace / "inbox").is_dir())
+            self.assertEqual([], list((workspace / "inbox").iterdir()))
 
     def test_codex_can_return_only_regular_files_from_outbox(self):
         class FileCodex:
             def __init__(self, workspace): self.workspace = workspace
             def ask(self, text, history):
                 outbox = self.workspace / "outbox"
-                outbox.mkdir()
+                outbox.mkdir(exist_ok=True)
                 (outbox / "result.txt").write_text("готово", encoding="utf-8")
                 return "Подготовила файл.\n[[SEND_FILE:outbox/result.txt]]"
 
