@@ -1,0 +1,32 @@
+[Unit]
+Description=Telegram AI Marketer Agent on Codex
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=ai-marketer
+Group=ai-marketer
+WorkingDirectory=/opt/ai-marketer-mini-starter
+EnvironmentFile=/etc/ai-marketer-agent/agent.env
+Environment=HOME=/home/ai-marketer
+Environment=PATH=/home/ai-marketer/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+Environment=PYTHONUNBUFFERED=1
+ExecStart=/opt/ai-marketer-mini-starter/start.sh
+Restart=on-failure
+RestartSec=5
+KillMode=control-group
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=read-only
+ReadWritePaths=/var/lib/ai-marketer-agent /home/ai-marketer/.codex
+CapabilityBoundingSet=
+RestrictSUIDSGID=true
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=ai-marketer-agent
+
+[Install]
+WantedBy=multi-user.target

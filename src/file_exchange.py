@@ -10,6 +10,7 @@ from pathlib import Path
 MAX_FILE_BYTES = 20 * 1024 * 1024
 MAX_RETURNED_FILES = 5
 ALLOWED_INPUT_SUFFIXES = {
+    ".avif", ".gif", ".heic", ".jpeg", ".jpg", ".png", ".svg", ".webp",
     ".csv", ".doc", ".docx", ".html", ".htm", ".json", ".md", ".odt",
     ".ods", ".odp", ".pdf", ".ppt", ".pptx", ".rtf", ".txt", ".xls",
     ".xlsx", ".xml", ".yaml", ".yml",

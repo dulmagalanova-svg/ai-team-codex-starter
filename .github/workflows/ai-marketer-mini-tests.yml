@@ -1,0 +1,26 @@
+name: AI marketer mini verification
+
+on:
+  push:
+    branches:
+      - ai-marketer-mini
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Python tests
+        run: python3 -m unittest discover -s tests -p 'test_*.py' -v
+      - name: Python syntax
+        run: python3 -m compileall -q src tests scripts *.py
+      - name: Shell syntax
+        run: bash -n install.sh update.sh start.sh uninstall.sh scripts/*.sh
+      - name: Secret scan
+        run: python3 scripts/scan_secrets.py .
+      - name: Offline smoke test
+        run: python3 scripts/smoke_test.py

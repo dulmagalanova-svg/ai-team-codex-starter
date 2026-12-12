@@ -9,6 +9,7 @@ import urllib.parse
 import urllib.request
 from dataclasses import dataclass
 from pathlib import Path
+from collections.abc import Iterable
 from typing import Callable, Optional
 
 
@@ -22,16 +23,31 @@ class Update:
     document_file_name: str | None = None
     document_mime_type: str | None = None
     document_file_size: int | None = None
+    photo_file_id: str | None = None
+    photo_file_size: int | None = None
+    sender_id: int | None = None
+    authorized: bool = True
 
 
 class TelegramClient:
-    def __init__(self, token: str, owner_id: int, request: Optional[Callable] = None,
-                 download: Optional[Callable] = None, upload: Optional[Callable] = None):
+    def __init__(self, token: str, owner_id: int | Iterable[int],
+                 request: Optional[Callable] = None,
+                 download: Optional[Callable] = None, upload: Optional[Callable] = None,
+                 include_unauthorized: bool = False):
         self._token = token
-        self.owner_id = owner_id
+        if isinstance(owner_id, int):
+            allowed_ids = {owner_id}
+        else:
+            allowed_ids = {int(value) for value in owner_id}
+        if not allowed_ids or any(value <= 0 for value in allowed_ids):
+            raise ValueError("allowed Telegram IDs must be positive integers")
+        self.allowed_ids = frozenset(allowed_ids)
+        self.owner_id = min(self.allowed_ids)
+        self.include_unauthorized = include_unauthorized
         self._request = request or self._api_request
         self._download = download or self._download_file
         self._upload = upload or self._upload_document
+        self._custom_upload = upload is not None
         self.next_offset = 0
 
     def _api_request(self, method: str, params: dict) -> dict:
@@ -55,15 +71,27 @@ class TelegramClient:
             return None
         if not isinstance(update_id, int):
             return None
-        if chat_id != self.owner_id or sender_id != self.owner_id:
-            return None
+        authorized = (
+            chat_id == sender_id
+            and sender_id in self.allowed_ids
+        )
+        if not authorized:
+            if not self.include_unauthorized:
+                return None
+            return Update(
+                update_id=update_id,
+                chat_id=chat_id,
+                text="",
+                sender_id=sender_id,
+                authorized=False,
+            )
         text = message.get("text")
         if isinstance(text, str) and text.strip():
-            return Update(update_id, chat_id, text.strip())
+            return Update(update_id, chat_id, text.strip(), sender_id=sender_id)
         voice = message.get("voice")
         file_id = voice.get("file_id") if isinstance(voice, dict) else None
         if isinstance(file_id, str) and file_id:
-            return Update(update_id, chat_id, "", file_id)
+            return Update(update_id, chat_id, "", file_id, sender_id=sender_id)
         document = message.get("document")
         if isinstance(document, dict):
             document_id = document.get("file_id")
@@ -77,6 +105,27 @@ class TelegramClient:
                     document_file_name=document.get("file_name"),
                     document_mime_type=document.get("mime_type"),
                     document_file_size=document.get("file_size"),
+                    sender_id=sender_id,
+                )
+        photos = message.get("photo")
+        if isinstance(photos, list):
+            valid = [item for item in photos if isinstance(item, dict) and item.get("file_id")]
+            if valid:
+                selected = max(
+                    valid,
+                    key=lambda item: (
+                        item.get("file_size") or 0,
+                        (item.get("width") or 0) * (item.get("height") or 0),
+                    ),
+                )
+                caption = message.get("caption")
+                return Update(
+                    update_id=update_id,
+                    chat_id=chat_id,
+                    text=caption.strip() if isinstance(caption, str) else "",
+                    photo_file_id=selected["file_id"],
+                    photo_file_size=selected.get("file_size"),
+                    sender_id=sender_id,
                 )
         return None
 
@@ -110,7 +159,10 @@ class TelegramClient:
     def download_document(self, file_id: str, destination: Path) -> None:
         self._download_by_id(file_id, destination)
 
-    def _upload_document(self, path: Path, caption: str) -> None:
+    def download_photo(self, file_id: str, destination: Path) -> None:
+        self._download_by_id(file_id, destination)
+
+    def _upload_document(self, path: Path, caption: str, chat_id: int | None = None) -> None:
         path = Path(path)
         boundary = "----CodexAgent" + secrets.token_hex(16)
         mime_type = mimetypes.guess_type(path.name)[0] or "application/octet-stream"
@@ -125,7 +177,7 @@ class TelegramClient:
                 ).encode("utf-8")
             )
 
-        field("chat_id", str(self.owner_id))
+        field("chat_id", str(chat_id if chat_id is not None else self.owner_id))
         if caption:
             field("caption", caption[:1024])
         header = (
@@ -144,8 +196,11 @@ class TelegramClient:
         if not payload.get("ok"):
             raise RuntimeError("Telegram API rejected sendDocument")
 
-    def send_document(self, path: Path, caption: str = "") -> None:
-        self._upload(Path(path), caption)
+    def send_document(self, path: Path, caption: str = "", chat_id: int | None = None) -> None:
+        if self._custom_upload and chat_id is None:
+            self._upload(Path(path), caption)
+        else:
+            self._upload(Path(path), caption, chat_id)
 
     def poll(self, offset: int) -> list[Update]:
         payload = self._request(
@@ -161,9 +216,10 @@ class TelegramClient:
         self.next_offset = max(ids, default=offset - 1) + 1
         return [update for raw in raw_updates if (update := self.parse_update(raw))]
 
-    def send(self, text: str) -> None:
+    def send(self, text: str, chat_id: int | None = None) -> None:
+        target = chat_id if chat_id is not None else self.owner_id
         for start in range(0, len(text), 4000):
             self._request(
                 "sendMessage",
-                {"chat_id": self.owner_id, "text": text[start : start + 4000]},
+                {"chat_id": target, "text": text[start : start + 4000]},
             )

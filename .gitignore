@@ -1,6 +1,10 @@
 .env
-.state/
-agent-workspace/
+*.env
+!.env.example
 __pycache__/
 *.py[cod]
-.DS_Store
+.state/
+agent-workspace/
+outbox/
+*.tar.gz
+*.zip

@@ -8,11 +8,53 @@ from src.telegram import TelegramClient, Update
 
 
 class TelegramTest(unittest.TestCase):
+    def test_multiuser_mode_accepts_two_ids_and_surfaces_stranger_for_denial(self):
+        client = TelegramClient(
+            "123456:TEST_TOKEN_VALUE", {42, 77}, request=lambda *_: {},
+            include_unauthorized=True,
+        )
+        owner = client.parse_update({
+            "update_id": 1,
+            "message": {"chat": {"id": 42}, "from": {"id": 42}, "text": "owner"},
+        })
+        admin = client.parse_update({
+            "update_id": 2,
+            "message": {"chat": {"id": 77}, "from": {"id": 77}, "text": "admin"},
+        })
+        stranger = client.parse_update({
+            "update_id": 3,
+            "message": {"chat": {"id": 99}, "from": {"id": 99}, "text": "stranger"},
+        })
+        self.assertTrue(owner.authorized)
+        self.assertTrue(admin.authorized)
+        self.assertFalse(stranger.authorized)
+        self.assertEqual(99, stranger.sender_id)
+
+    def test_accepts_largest_photo_with_caption(self):
+        client = TelegramClient(
+            "123456:TEST_TOKEN_VALUE", {42}, request=lambda *_: {},
+        )
+        update = client.parse_update({
+            "update_id": 4,
+            "message": {
+                "chat": {"id": 42},
+                "from": {"id": 42},
+                "caption": "Сделай в этом стиле",
+                "photo": [
+                    {"file_id": "small", "file_size": 100, "width": 90, "height": 90},
+                    {"file_id": "large", "file_size": 1000, "width": 1280, "height": 1280},
+                ],
+            },
+        })
+        self.assertEqual("large", update.photo_file_id)
+        self.assertEqual(1000, update.photo_file_size)
+        self.assertEqual("Сделай в этом стиле", update.text)
+
     def test_accepts_only_owner_text_messages(self):
         client = TelegramClient("123456:TEST_TOKEN_VALUE", 42, request=lambda *_: {})
         owner = client.parse_update({"update_id": 7, "message": {"chat": {"id": 42}, "from": {"id": 42}, "text": "Привет"}})
         stranger = client.parse_update({"update_id": 8, "message": {"chat": {"id": 99}, "from": {"id": 99}, "text": "Привет"}})
-        self.assertEqual(Update(7, 42, "Привет"), owner)
+        self.assertEqual(Update(7, 42, "Привет", sender_id=42), owner)
         self.assertIsNone(stranger)
 
     def test_ignores_non_text_and_malformed_updates(self):
@@ -38,7 +80,7 @@ class TelegramTest(unittest.TestCase):
                 "voice": {"file_id": "voice-stranger"},
             },
         })
-        self.assertEqual(Update(10, 42, "", "voice-owner"), owner)
+        self.assertEqual(Update(10, 42, "", "voice-owner", sender_id=42), owner)
         self.assertIsNone(stranger)
 
     def test_accepts_owner_document_with_caption_and_rejects_stranger(self):
@@ -145,7 +187,7 @@ class TelegramTest(unittest.TestCase):
                 return {"ok": True, "result": [{"update_id": 4, "message": {"chat": {"id": 42}, "from": {"id": 42}, "text": "x"}}]}
             return {"ok": True}
         client = TelegramClient("123456:TEST_TOKEN_VALUE", 42, request=request)
-        self.assertEqual([Update(4, 42, "x")], client.poll(0))
+        self.assertEqual([Update(4, 42, "x", sender_id=42)], client.poll(0))
         client.send("answer")
         self.assertEqual(("sendMessage", {"chat_id": 42, "text": "answer"}), calls[-1])
 
@@ -155,3 +197,17 @@ class TelegramTest(unittest.TestCase):
         client = TelegramClient("123456:TEST_TOKEN_VALUE", 42, request=request)
         self.assertEqual([], client.poll(0))
         self.assertEqual(10, client.next_offset)
+
+    def test_long_answers_are_split_below_telegram_limit(self):
+        calls = []
+
+        def request(method, params):
+            calls.append((method, params))
+            return {"ok": True}
+
+        client = TelegramClient("123456:TEST_TOKEN_VALUE", 42, request=request)
+        client.send("x" * 9001)
+
+        messages = [params["text"] for method, params in calls if method == "sendMessage"]
+        self.assertEqual([4000, 4000, 1001], [len(message) for message in messages])
+        self.assertTrue(all(len(message) <= 4096 for message in messages))

@@ -1,4 +1,4 @@
-"""Fail-closed environment configuration for one Telegram agent."""
+"""Fail-closed environment configuration for the AI marketer starter."""
 
 from __future__ import annotations
 
@@ -20,11 +20,14 @@ class ConfigError(ValueError):
 class Config:
     agent_name: str
     telegram_token: str
-    owner_id: int
-    workspace: Path
-    state_dir: Path
-    attachments_dir: Path
+    allowed_ids: tuple[int, ...]
+    data_root: Path
+    codex_bin: str
     groq_api_key: str | None
+
+    @property
+    def owner_id(self) -> int:
+        return self.allowed_ids[0]
 
 
 def load_env_file(path: Path) -> None:
@@ -69,18 +72,17 @@ def load_config() -> Config:
     token = _required("TELEGRAM_BOT_TOKEN")
     if not BOT_TOKEN.fullmatch(token):
         raise ConfigError("TELEGRAM_BOT_TOKEN has an invalid format")
-    try:
-        owner_id = int(_required("TELEGRAM_OWNER_ID"))
-    except ValueError as error:
-        raise ConfigError("TELEGRAM_OWNER_ID must be a positive integer") from error
-    if owner_id <= 0:
-        raise ConfigError("TELEGRAM_OWNER_ID must be a positive integer")
+    raw_ids = [part.strip() for part in _required("TELEGRAM_ALLOWED_IDS").split(",")]
+    if not raw_ids or any(not part.isdigit() or int(part) <= 0 for part in raw_ids):
+        raise ConfigError("TELEGRAM_ALLOWED_IDS must contain positive integers")
+    allowed_ids = tuple(int(part) for part in raw_ids)
+    if len(set(allowed_ids)) != len(allowed_ids):
+        raise ConfigError("TELEGRAM_ALLOWED_IDS must not contain duplicates")
     return Config(
         agent_name=agent_name,
         telegram_token=token,
-        owner_id=owner_id,
-        workspace=_absolute_path("AGENT_WORKSPACE"),
-        state_dir=_absolute_path("AGENT_STATE_DIR"),
-        attachments_dir=_absolute_path("AGENT_ATTACHMENTS_DIR"),
+        allowed_ids=allowed_ids,
+        data_root=_absolute_path("AGENT_DATA_ROOT"),
+        codex_bin=os.environ.get("CODEX_BIN") or "codex",
         groq_api_key=os.environ.get("GROQ_API_KEY") or None,
     )
