@@ -67,6 +67,8 @@ class OperationalContractTest(unittest.TestCase):
 
     def test_updater_checks_before_swap_and_has_rollback(self):
         updater = (ROOT / "update.sh").read_text(encoding="utf-8")
+        copied_root_files = updater.split("for file in ", 1)[1].split("; do", 1)[0]
+        self.assertIn("install.sh", copied_root_files.split())
         self.assertIn("python3 -m unittest discover", updater)
         self.assertIn("scripts/scan_secrets.py", updater)
         self.assertIn('backup="$APP_DIR.previous-$stamp"', updater)
