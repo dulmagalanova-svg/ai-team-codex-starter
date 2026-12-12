@@ -48,6 +48,8 @@ class OperationalContractTest(unittest.TestCase):
 
     def test_installer_and_lessons_cover_the_promised_newbie_path(self):
         installer = (ROOT / "install.sh").read_text(encoding="utf-8")
+        copied_root_files = installer.split("for file in ", 1)[1].split("; do", 1)[0]
+        self.assertIn("install.sh", copied_root_files.split())
         self.assertIn("https://chatgpt.com/codex/install.sh", installer)
         self.assertIn("login --device-auth", installer)
         self.assertIn("server_configure.py", installer)

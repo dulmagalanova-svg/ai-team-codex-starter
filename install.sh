@@ -44,7 +44,7 @@ echo "Шаг 3/7. Копирую только код стартера"
 for path in src tests templates docs scripts systemd; do
   cp -a "$SOURCE_ROOT/$path" "$APP_DIR/$path"
 done
-for file in README.md LICENSE VERSION .env.example start.sh doctor.py \
+for file in README.md LICENSE VERSION .env.example install.sh start.sh doctor.py \
   server_configure.py service_install.py update.sh uninstall.sh; do
   install -o root -g root -m 0644 "$SOURCE_ROOT/$file" "$APP_DIR/$file"
 done
