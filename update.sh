@@ -25,13 +25,13 @@ echo "Шаг 1/4. Собираю и проверяю новую версию о�
 for path in src tests templates docs scripts systemd; do
   cp -a "$SOURCE_ROOT/$path" "$stage_app/$path"
 done
-for file in README.md LICENSE VERSION .env.example start.sh doctor.py \
+for file in README.md LICENSE VERSION .env.example install.sh start.sh doctor.py \
   server_configure.py service_install.py update.sh uninstall.sh; do
   install -o root -g root -m 0644 "$SOURCE_ROOT/$file" "$stage_app/$file"
 done
 find "$stage_app" -type d -exec chmod 0755 {} +
 find "$stage_app" -type f -exec chmod 0644 {} +
-chmod 0755 "$stage_app/start.sh" "$stage_app/doctor.py" \
+chmod 0755 "$stage_app/install.sh" "$stage_app/start.sh" "$stage_app/doctor.py" \
   "$stage_app/server_configure.py" "$stage_app/service_install.py" \
   "$stage_app/update.sh" "$stage_app/uninstall.sh"
 chmod 0755 "$stage_app/scripts/scan_secrets.py" \
