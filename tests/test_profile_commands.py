@@ -19,6 +19,9 @@ class FakeTelegram:
     def send(self, text, chat_id=None):
         self.sent.append((chat_id, text))
 
+    def download_voice(self, _file_id, destination):
+        Path(destination).write_bytes(b"voice")
+
 
 class RecordingCodex:
     def __init__(self):
@@ -27,6 +30,11 @@ class RecordingCodex:
     def ask(self, text, history):
         self.calls.append((text, list(history)))
         return "Черновик готов"
+
+
+class FixedTranscriber:
+    def transcribe(self, _path):
+        return "В голосовой я рассказал о прогулке с дочерью."
 
 
 class ProfileCommandsTest(unittest.TestCase):
@@ -196,6 +204,30 @@ class ProfileCommandsTest(unittest.TestCase):
             self.assertIn("Telegram-пост", prompt)
             self.assertIn("7–9 слайдов", prompt)
             self.assertIn("ровно 5 хуков", prompt)
+
+    def test_voice_is_kept_in_history_for_the_followup_pack_command(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            _store, _telegram, codex = self.run_updates(
+                root,
+                [
+                    Update(1, 101, "", voice_file_id="voice", sender_id=101),
+                    Update(
+                        2,
+                        101,
+                        "/pack Используй только факты из предыдущей голосовой.",
+                        sender_id=101,
+                    ),
+                ],
+                transcriber=FixedTranscriber(),
+            )
+
+            self.assertEqual(2, len(codex.calls))
+            followup_prompt, followup_history = codex.calls[1]
+            self.assertIn("полный контент-пакет", followup_prompt)
+            self.assertTrue(
+                any("прогулке с дочерью" in item["text"] for item in followup_history)
+            )
 
     def test_doctor_checks_workspace_profile_and_voice_without_model(self):
         with tempfile.TemporaryDirectory() as directory:

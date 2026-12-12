@@ -48,6 +48,9 @@ class LessonDocumentsTest(unittest.TestCase):
         markdown = (DOCS / "LESSON-2-CONTENT.md").read_text(encoding="utf-8")
         html = (DOCS / "LESSON-2-CONTENT.html").read_text(encoding="utf-8")
         for marker in (
+            "Что будет готово после урока",
+            "/doctor",
+            "/help",
             "/setup",
             "/profile",
             "/example",
@@ -57,6 +60,13 @@ class LessonDocumentsTest(unittest.TestCase):
             "/pack",
             "7–9 слайдов",
             "ровно пять хуков",
+            "до 1 000 символов",
+            "до 12 000 символов",
+            "до 20 МБ",
+            "/pack Используй только факты из предыдущей голосовой",
+            "верни отдельным файлом post.md",
+            "Профиль: заполнен",
+            "Голосовые: настроены",
             "ничего не публикует автоматически",
         ):
             with self.subTest(marker=marker):
@@ -65,6 +75,8 @@ class LessonDocumentsTest(unittest.TestCase):
         self.assertNotIn("nano ", markdown)
         self.assertNotIn("ssh root@", markdown)
         self.assertNotIn("2990 ₽", markdown)
+        self.assertNotIn("ССЫЛКА_РЕПОЗИТОРИЯ", markdown)
+        self.assertNotIn("Из этой голосовой сделай /pack", markdown)
         self.assertGreaterEqual(html.count('class="copy"'), 10)
 
 

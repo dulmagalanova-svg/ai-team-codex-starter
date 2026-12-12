@@ -10,49 +10,81 @@ p,li{max-width:78ch}code{background:#f1eee3;padding:2px 6px;border-radius:6px}pr
 table{width:100%;border-collapse:collapse;margin:18px 0}th,td{border:1px solid var(--line);padding:13px;text-align:left;vertical-align:top}th{background:#171713;color:#fff}a{color:#705400;font-weight:700;overflow-wrap:anywhere}
 @media(max-width:720px){main{padding:20px 16px 50px}.hero{padding:24px}h1{font-size:33px}table{font-size:15px}}
 </style></head><body><main><section class="hero"><div class="kick">AI-маркетолог 24/7 · Урок 2</div><h1>Урок 2. Настраиваем личного AI-маркетолога через Telegram</h1><p>Пошаговый конспект для записи экрана и самостоятельного прохождения.</p></section><h1>Урок 2. Настраиваем личного AI-маркетолога через Telegram</h1>
-<p>Цель урока — без SSH, терминала и редактирования файлов настроить аудиторию, продукт и авторский стиль, а затем получить полный контент-пакет из одной мысли.</p>
+<p>В первом уроке мы установили техническую часть. Теперь превратим пустого агента в личного маркетолога: расскажем ему о продукте и аудитории, дадим примеры своего стиля и научимся получать контент прямо в Telegram. SSH, терминал и редактирование кода в этом уроке не нужны.</p>
 <p>AI-маркетолог создаёт только черновики и ничего не публикует автоматически.</p>
+<h2>Что будет готово после урока</h2>
+<ol><li>Сохранённый профиль автора, аудитории и продукта.</li><li>Личный стиль на основе 3–5 сильных примеров.</li><li>Telegram-пост из текстовой или голосовой мысли.</li><li>Текст карусели на 7–9 слайдов.</li><li>Ровно пять хуков Reels.</li><li>Полный контент-пакет одной командой.</li><li>Работа с фотографиями и документами через Telegram.</li></ol>
+<h2>Шаг 0. Проверь агента</h2>
+<p>Открой своего бота и отправь:</p>
+<button type="button" class="copy" data-copy="lesson-code-01">Копировать</button><pre id="lesson-code-01" data-language="text">/doctor</pre>
+<p>До настройки нормально увидеть <code>Профиль: не заполнен</code> и <code>Примеров: 0</code>. Строка <code>Рабочая папка: доступна</code> подтверждает, что агент может работать со своими файлами. Для голосовых нужна строка <code>Голосовые: настроены</code>. Если она показывает <code>не настроены</code>, вернись к Groq API key из первого урока.</p>
+<p>Если забудешь команды, отправь:</p>
+<button type="button" class="copy" data-copy="lesson-code-02">Копировать</button><pre id="lesson-code-02" data-language="text">/help</pre>
 <h2>Шаг 1. Заполни профиль</h2>
 <p>Отправь боту:</p>
-<button type="button" class="copy" data-copy="lesson-code-01">Копировать</button><pre id="lesson-code-01" data-language="text">/setup</pre>
+<button type="button" class="copy" data-copy="lesson-code-03">Копировать</button><pre id="lesson-code-03" data-language="text">/setup</pre>
 <p>Бот задаст шесть вопросов по одному:</p>
-<ol><li>кто автор и в чём его опыт;</li><li>кто аудитория;</li><li>какой продукт или услуга;</li><li>какой тон нужен;</li><li>какие слова, обещания и темы запрещены;</li><li>какое действие можно предложить читателю.</li></ol>
-<p>Отвечай обычными сообщениями. Если ошиблась, снова отправь <code>/setup</code> — анкета начнётся заново. Не добавляй токены, пароли и персональные данные клиентов.</p>
+<ol><li>кто автор и в какой роли пишет;</li><li>для какой аудитории создаётся контент;</li><li>какой продукт или услуга продвигается;</li><li>каким должен быть тон;</li><li>какие слова, клише, обещания и темы запрещены;</li><li>какое действие можно предложить читателю.</li></ol>
+<p>Каждый ответ отправляй отдельным обычным текстовым сообщением длиной до 1 000 символов. Во время анкеты не отправляй голосовые, фотографии и документы. Если ошиблась, снова отправь <code>/setup</code> — анкета начнётся заново.</p>
+<p>Не добавляй токены, пароли и персональные данные клиентов.</p>
 <h2>Шаг 2. Проверь сохранённый профиль</h2>
-<button type="button" class="copy" data-copy="lesson-code-02">Копировать</button><pre id="lesson-code-02" data-language="text">/profile</pre>
-<p>Проверь аудиторию, продукт, тон, запреты и CTA. Если что-то неверно, снова пройди <code>/setup</code>. Переустанавливать агента не нужно.</p>
+<button type="button" class="copy" data-copy="lesson-code-04">Копировать</button><pre id="lesson-code-04" data-language="text">/profile</pre>
+<p>Проверь автора, аудиторию, продукт, тон, запреты и CTA. После заполнения первая строка должна быть <code>Профиль: заполнен</code>. Если что-то неверно, снова пройди <code>/setup</code>. Переустанавливать агента не нужно.</p>
 <h2>Шаг 3. Добавь 3–5 хороших примеров</h2>
-<p>Каждый пример отправляй отдельным сообщением после команды <code>/example</code>:</p>
-<button type="button" class="copy" data-copy="lesson-code-03">Копировать</button><pre id="lesson-code-03" data-language="text">/example Я сам с большой любовью вспоминаю, как в детстве мы наряжали ёлку...</pre>
-<button type="button" class="copy" data-copy="lesson-code-04">Копировать</button><pre id="lesson-code-04" data-language="text">/example Когда одна голова хорошо, а четыре лучше. Вчера провели встречу предпринимателей...</pre>
-<p>Добавляй только собственные тексты или материалы, на использование которых есть право. Примеры нужны как ориентир по ритму и подаче, а не для дословного копирования. Команда <code>/profile</code> покажет количество сохранённых примеров.</p>
+<p>Каждый пример отправляй отдельным сообщением. Команда и текст должны находиться в одном сообщении:</p>
+<button type="button" class="copy" data-copy="lesson-code-05">Копировать</button><pre id="lesson-code-05" data-language="text">/example Я сам с большой любовью вспоминаю, как в детстве мы наряжали ёлку...</pre>
+<button type="button" class="copy" data-copy="lesson-code-06">Копировать</button><pre id="lesson-code-06" data-language="text">/example Когда одна голова хорошо, а четыре лучше. Вчера провели встречу предпринимателей...</pre>
+<p>Один пример может содержать до 12 000 символов. Добавляй только собственные тексты или материалы, на использование которых есть право. Примеры нужны как ориентир по ритму и подаче, а не для дословного копирования.</p>
+<p>Снова отправь <code>/profile</code> и проверь строку <code>Примеров: 3</code> или другое фактическое количество.</p>
 <h2>Шаг 4. Получи Telegram-пост</h2>
 <p>Передай факты, личную мысль и желаемое действие:</p>
-<button type="button" class="copy" data-copy="lesson-code-05">Копировать</button><pre id="lesson-code-05" data-language="text">/post Сегодня понял, что совместная работа с папой на даче — это наш способ общаться. Сделай тёплый личный пост без пафоса. Факты не добавляй.</pre>
+<button type="button" class="copy" data-copy="lesson-code-07">Копировать</button><pre id="lesson-code-07" data-language="text">/post Сегодня понял, что совместная работа с папой на даче — это наш способ общаться. Сделай тёплый личный пост без пафоса. Факты не добавляй.</pre>
 <p>Проверь, что агент сохранил смысл, не придумал цифры и не добавил чужую историю.</p>
 <h2>Шаг 5. Получи текст карусели</h2>
-<button type="button" class="copy" data-copy="lesson-code-06">Копировать</button><pre id="lesson-code-06" data-language="text">/carousel Кафе два года работало без прибыли. В декабре начали систематизировать финансы, найм, сервис и маркетинг. В январе получили первую прибыль. Сделай 7–9 слайдов без выдуманных цифр.</pre>
-<p>Агент вернёт обложку, 7–9 слайдов, подпись и CTA. В этой версии агент создаёт именно текст карусели; готовые PNG-дизайны относятся к отдельному модулю.</p>
+<button type="button" class="copy" data-copy="lesson-code-08">Копировать</button><pre id="lesson-code-08" data-language="text">/carousel Кафе два года работало без прибыли. В декабре начали систематизировать финансы, найм, сервис и маркетинг. В январе получили первую прибыль. Сделай 7–9 слайдов без выдуманных цифр.</pre>
+<p>Агент вернёт обложку, 7–9 слайдов, подпись и CTA. В этой версии агент создаёт именно текст карусели. Готовые PNG-дизайны относятся к отдельному модулю.</p>
 <h2>Шаг 6. Получи ровно пять хуков Reels</h2>
-<button type="button" class="copy" data-copy="lesson-code-07">Копировать</button><pre id="lesson-code-07" data-language="text">/reels Собственник кафе работает по 14 часов и стал узким горлышком бизнеса. Аудитория — владельцы малого общепита.</pre>
-<p>Ответ должен содержать ровно пять хуков без гарантий просмотров, продаж или результата.</p>
+<button type="button" class="copy" data-copy="lesson-code-09">Копировать</button><pre id="lesson-code-09" data-language="text">/reels Собственник кафе работает по 14 часов и стал узким горлышком бизнеса. Аудитория — владельцы малого общепита.</pre>
+<p>Ответ должен содержать ровно пять разных хуков: первую фразу в кадре и короткий угол раскрытия. Гарантий просмотров, продаж и результата быть не должно.</p>
 <h2>Шаг 7. Собери полный пакет одной командой</h2>
-<button type="button" class="copy" data-copy="lesson-code-08">Копировать</button><pre id="lesson-code-08" data-language="text">/pack За сорок минут прогулки с дочерью я отдохнул лучше, чем за вечер с телефоном. Это личная история; ничего не выдумывай.</pre>
+<button type="button" class="copy" data-copy="lesson-code-10">Копировать</button><pre id="lesson-code-10" data-language="text">/pack За сорок минут прогулки с дочерью я отдохнул лучше, чем за вечер с телефоном. Это личная история; ничего не выдумывай.</pre>
 <p>В одном ответе должны появиться:</p>
 <ol><li>Telegram-пост;</li><li>карусель на 7–9 слайдов;</li><li>ровно пять хуков Reels.</li></ol>
+<p>Обычное сообщение агент принимает длиной до 12 000 символов. Если исходный материал больше, отправь его документом.</p>
 <h2>Шаг 8. Отправь голосовую мысль</h2>
-<p>Запиши голосовое на 30–90 секунд: что произошло, какой вывод и для кого материал. После расшифровки уточни формат обычным сообщением:</p>
-<button type="button" class="copy" data-copy="lesson-code-09">Копировать</button><pre id="lesson-code-09" data-language="text">Из этой голосовой сделай /pack. Сохрани мои факты и живой тон. Ничего не добавляй от себя.</pre>
+<p>Запиши голосовое на 30–90 секунд: что произошло, какой вывод и для кого материал. Бот сразу расшифрует голосовую и подготовит первый черновик.</p>
+<p>Если после этого нужен полный пакет, следующим отдельным сообщением отправь:</p>
+<button type="button" class="copy" data-copy="lesson-code-11">Копировать</button><pre id="lesson-code-11" data-language="text">/pack Используй только факты из предыдущей голосовой. Сохрани мой живой тон и ничего не добавляй от себя.</pre>
+<p>Важно: команда <code>/pack</code> должна стоять в самом начале сообщения. Тогда бот точно запустит формат из поста, карусели и пяти хуков.</p>
+<h2>Шаг 9. Используй фотографию или документ</h2>
+<p>Бот принимает распространённые документы и изображения размером до 20 МБ.</p>
+<p>Отправь фотографию и добавь к ней подпись:</p>
+<button type="button" class="copy" data-copy="lesson-code-12">Копировать</button><pre id="lesson-code-12" data-language="text">Опиши, какую историю можно рассказать через это фото. Новые факты не придумывай.</pre>
+<p>Или отправь документ с черновиком и подписью:</p>
+<button type="button" class="copy" data-copy="lesson-code-13">Копировать</button><pre id="lesson-code-13" data-language="text">Исправь этот текст в моём стиле, сохрани факты и верни отдельным файлом post.md</pre>
+<p>Агент сохранит входящий материал в своей защищённой рабочей папке. Если попросить готовый файл, он создаст его и отправит обратно в Telegram.</p>
 <h2>Как давать обратную связь</h2>
 <p>Не пиши только «мне не нравится». Назови конкретную правку:</p>
-<button type="button" class="copy" data-copy="lesson-code-10">Копировать</button><pre id="lesson-code-10" data-language="text">Сделай начало короче. Убери канцелярит и громкие обещания. Сохрани два моих примера и финальный вывод. Новые факты не добавляй.</pre>
-<button type="button" class="copy" data-copy="lesson-code-11">Копировать</button><pre id="lesson-code-11" data-language="text">Оставь структуру, но сократи каждый слайд до одной мысли и двух коротких абзацев. Заголовки сделай разговорными.</pre>
+<button type="button" class="copy" data-copy="lesson-code-14">Копировать</button><pre id="lesson-code-14" data-language="text">Сделай начало короче. Убери канцелярит и громкие обещания. Сохрани два моих примера и финальный вывод. Новые факты не добавляй.</pre>
+<button type="button" class="copy" data-copy="lesson-code-15">Копировать</button><pre id="lesson-code-15" data-language="text">Оставь структуру, но сократи каждый слайд до одной мысли и двух коротких абзацев. Заголовки сделай разговорными.</pre>
+<p>Агент видит недавний диалог, поэтому правку можно дать следующим сообщением.</p>
+<h2>Как начать новую тему</h2>
 <p>Для полностью новой темы очисти историю диалога:</p>
-<button type="button" class="copy" data-copy="lesson-code-12">Копировать</button><pre id="lesson-code-12" data-language="text">/new</pre>
-<p>Профиль и примеры после <code>/new</code> сохраняются.</p>
+<button type="button" class="copy" data-copy="lesson-code-16">Копировать</button><pre id="lesson-code-16" data-language="text">/new</pre>
+<p>Команда удаляет только историю текущего разговора. Профиль, примеры и сохранённые файлы остаются.</p>
 <h2>Как обновить знания без переустановки</h2>
 <ul><li>измени базовый профиль через <code>/setup</code>;</li><li>добавь свежий сильный текст через <code>/example</code>;</li><li>проверь результат через <code>/profile</code>;</li><li>затем повтори <code>/post</code>, <code>/carousel</code>, <code>/reels</code> или <code>/pack</code>.</li></ul>
+<p>Новые примеры добавляются к старым. Если нужно полностью удалить неудачный пример, это уже техническое обслуживание, а не обычная команда Telegram.</p>
+<h2>Если что-то не работает</h2>
+<table><thead><tr><th>Симптом</th><th>Что сделать</th></tr></thead><tbody>
+<tr><td>Бот не помнит стиль</td><td>Проверь <code>/profile</code> и количество примеров</td></tr>
+<tr><td>Команда вернула подсказку вместо контента</td><td>После команды добавь тему или описание задачи</td></tr>
+<tr><td>Голосовое не распознано</td><td>Проверь <code>/doctor</code> и строку <code>Голосовые: настроены</code></td></tr>
+<tr><td>Агент придумал факт</td><td>Укажи ошибку, повтори подтверждённые факты и попроси ничего не добавлять</td></tr>
+<tr><td>Ответ относится к старой теме</td><td>Отправь <code>/new</code>, затем поставь новую задачу</td></tr>
+<tr><td>Бот не отвечает</td><td>Выполни диагностику службы из первого урока</td></tr>
+</tbody></table>
 <h2>Финальная проверка</h2>
-<ul><li>факты не изменены и не дополнены;</li><li>Telegram-пост звучит естественно;</li><li>карусель содержит 7–9 слайдов;</li><li>Reels-блок содержит ровно пять хуков;</li><li>нет обещаний просмотров и продаж;</li><li>ничего не публикует автоматически;</li><li>чужой Telegram ID не имеет доступа.</li></ul>
-<p>Если все пункты выполнены, личный AI-маркетолог настроен и готов к ежедневной работе через Telegram.</p></main>
+<ul><li><code>/doctor</code> показывает доступную рабочую папку;</li><li><code>/profile</code> показывает заполненный профиль и нужное количество примеров;</li><li>факты не изменены и не дополнены;</li><li>Telegram-пост звучит естественно;</li><li>карусель содержит 7–9 слайдов;</li><li>Reels-блок содержит ровно пять хуков;</li><li>голосовая мысль превращается в черновик;</li><li>документ можно получить обратно готовым файлом;</li><li>нет обещаний просмотров и продаж;</li><li>агент ничего не публикует автоматически;</li><li>чужой Telegram ID не имеет доступа.</li></ul>
+<p>После этой проверки личный AI-маркетолог готов к ежедневной работе через Telegram.</p></main>
 <script>(function(){async function copyText(text){if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(text);return}const field=document.createElement('textarea');field.value=text;field.setAttribute('readonly','');field.style.position='fixed';field.style.opacity='0';document.body.appendChild(field);field.select();const ok=document.execCommand('copy');field.remove();if(!ok)throw new Error('copy failed')}document.querySelectorAll('button.copy[data-copy]').forEach(function(button){button.addEventListener('click',async function(){const target=document.getElementById(button.dataset.copy);if(!target)return;const original=button.textContent;try{await copyText(target.innerText);button.textContent='Скопировано';button.classList.add('done')}catch(error){button.textContent='Скопируй вручную'}setTimeout(function(){button.textContent=original;button.classList.remove('done')},1800)})})})();</script></body></html>

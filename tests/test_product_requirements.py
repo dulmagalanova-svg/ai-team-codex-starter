@@ -121,6 +121,22 @@ class ProductRequirementsTest(unittest.TestCase):
             self.assertEqual([], codex.calls)
             self.assertIn("слишком длин", telegram.sent[0][1].lower())
 
+    def test_content_command_accepts_exactly_twelve_thousand_input_characters(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            codex = RecordingCodex()
+            prefix = "/post "
+            incoming = prefix + "x" * (MAX_INPUT_CHARS - len(prefix))
+            telegram = FakeTelegram([Update(1, 101, incoming, sender_id=101)])
+            MultiUserRuntime(
+                telegram,
+                lambda _workspace: codex,
+                self.make_store(root),
+                root / "offset",
+            ).tick()
+
+            self.assertEqual(1, len(codex.calls))
+
 
 if __name__ == "__main__":
     unittest.main()

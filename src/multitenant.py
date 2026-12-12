@@ -461,19 +461,19 @@ class MultiUserRuntime:
                 self._write_offset(update.update_id + 1)
                 processed += 1
                 continue
-            text = self._expand_content_command(text)
-            if text is None:
-                self.telegram.send(
-                    "Добавьте тему или описание контент-задачи.", chat_id=update.chat_id
-                )
-                self._write_offset(update.update_id + 1)
-                processed += 1
-                continue
             if len(text) > MAX_INPUT_CHARS:
                 self.telegram.send(
                     f"Сообщение слишком длинное. Сократите его до {MAX_INPUT_CHARS} символов "
                     "или отправьте материал файлом.",
                     chat_id=update.chat_id,
+                )
+                self._write_offset(update.update_id + 1)
+                processed += 1
+                continue
+            text = self._expand_content_command(text)
+            if text is None:
+                self.telegram.send(
+                    "Добавьте тему или описание контент-задачи.", chat_id=update.chat_id
                 )
                 self._write_offset(update.update_id + 1)
                 processed += 1
