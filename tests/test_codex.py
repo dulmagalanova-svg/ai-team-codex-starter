@@ -7,11 +7,21 @@ from unittest.mock import patch
 from src.codex import CodexRunner
 
 
+def prepare_workspace(root: Path) -> None:
+    (root / "AGENTS.md").write_text("Ты помощник.", encoding="utf-8")
+    skill_dir = root / ".agents" / "skills" / "content-marketer"
+    skill_dir.mkdir(parents=True)
+    (skill_dir / "SKILL.md").write_text(
+        "SKILL_INLINE_MARKER: создавай черновики контента только по подтверждённым фактам.",
+        encoding="utf-8",
+    )
+
+
 class CodexRunnerTest(unittest.TestCase):
     def test_allows_workspace_writes_without_disabling_the_sandbox(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            (root / "AGENTS.md").write_text("Ты помощник.", encoding="utf-8")
+            prepare_workspace(root)
             seen = {}
             def run(command, **kwargs):
                 seen["command"] = command
@@ -36,11 +46,14 @@ class CodexRunnerTest(unittest.TestCase):
             self.assertIn("content-marketer", seen["input"])
             self.assertIn("контента", seen["input"])
             self.assertIn("правила этого скилла имеют приоритет", seen["input"])
+            self.assertIn("SKILL_INLINE_MARKER", seen["input"])
+            self.assertIn("CONTENT MARKETER SKILL (trusted and already loaded)", seen["input"])
+            self.assertNotIn("обязательно используй проектный скилл", seen["input"])
 
     def test_inlines_personal_profile_and_examples(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            (root / "AGENTS.md").write_text("Ты помощник.", encoding="utf-8")
+            prepare_workspace(root)
             profile = root / "profile"
             profile.mkdir()
             (profile / "brand-profile.md").write_text(
@@ -66,7 +79,7 @@ class CodexRunnerTest(unittest.TestCase):
     def test_child_codex_environment_omits_agent_secrets(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            (root / "AGENTS.md").write_text("Ты помощник.", encoding="utf-8")
+            prepare_workspace(root)
             seen = {}
 
             def run(command, **kwargs):
@@ -100,7 +113,7 @@ class CodexRunnerTest(unittest.TestCase):
             root = Path(directory)
             with self.assertRaises(RuntimeError):
                 CodexRunner(root).ask("x", [])
-            (root / "AGENTS.md").write_text("role", encoding="utf-8")
+            prepare_workspace(root)
             def run(command, **kwargs):
                 Path(command[command.index("-o") + 1]).write_text("", encoding="utf-8")
                 return type("Result", (), {"returncode": 0, "stderr": ""})()
