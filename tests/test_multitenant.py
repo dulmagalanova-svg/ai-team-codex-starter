@@ -344,7 +344,9 @@ class MultiUserRuntimeTest(unittest.TestCase):
 
             self.assertEqual(1, runtime.tick())
             self.assertEqual(7, len(telegram.sent_documents))
-            self.assertNotIn("CAROUSEL_PNG_JSON", telegram.sent[0][1])
+            messages = "\n".join(text for _chat, text in telegram.sent)
+            self.assertIn("Собираю карусель", messages)
+            self.assertNotIn("CAROUSEL_PNG_JSON", messages)
             for number, (chat_id, path, caption) in enumerate(
                 telegram.sent_documents, 1
             ):
@@ -354,6 +356,45 @@ class MultiUserRuntimeTest(unittest.TestCase):
                 with Image.open(path) as image:
                     self.assertEqual("PNG", image.format)
                     self.assertEqual((1080, 1350), image.size)
+
+    def test_natural_language_carousel_request_also_renders_png(self):
+        class CarouselCodex:
+            def __init__(self):
+                self.prompts = []
+
+            def ask(self, text, history):
+                self.prompts.append(text)
+                slides = [
+                    {"title": f"Слайд {number}", "body": "Короткий текст."}
+                    for number in range(1, 8)
+                ]
+                return (
+                    "Карусель готова.\n[[CAROUSEL_PNG_JSON]]\n"
+                    + json.dumps({"slides": slides}, ensure_ascii=False)
+                    + "\n[[/CAROUSEL_PNG_JSON]]"
+                )
+
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            codex = CarouselCodex()
+            telegram = FakeTelegram([
+                Update(
+                    14,
+                    101,
+                    "Сделай карусель по последним фотографиям и верни PNG-слайды",
+                    sender_id=101,
+                )
+            ])
+            MultiUserRuntime(
+                telegram,
+                lambda _workspace: codex,
+                self.make_store(root),
+                root / "offset",
+            ).tick()
+
+            self.assertEqual(7, len(telegram.sent_documents))
+            self.assertIn("CAROUSEL_PNG_JSON", codex.prompts[0])
+            self.assertTrue(any("Собираю карусель" in text for _chat, text in telegram.sent))
 
     def test_invalid_carousel_metadata_never_leaks_into_telegram(self):
         class InvalidCarouselCodex:
