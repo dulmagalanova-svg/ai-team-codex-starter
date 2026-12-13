@@ -49,10 +49,18 @@ class CarouselTest(unittest.TestCase):
         self.assertNotIn("CAROUSEL_PNG_JSON", clean)
 
     def test_rejects_manifest_outside_seven_to_nine_slides(self):
-        for count in (6, 10):
+        for count in (0, 10):
             with self.subTest(count=count):
                 with self.assertRaises(CarouselError):
                     extract_carousel_manifest(manifest_block(count))
+
+    def test_single_slide_revision_can_be_rendered(self):
+        _clean, slides = extract_carousel_manifest(manifest_block(1))
+        with tempfile.TemporaryDirectory() as directory:
+            files = render_carousel(slides, Path(directory))
+
+            self.assertEqual(1, len(files))
+            self.assertEqual("slide-01.png", files[0].name)
 
     def test_renderer_creates_separate_instagram_portrait_png_files(self):
         _clean, slides = extract_carousel_manifest(manifest_block(7))
