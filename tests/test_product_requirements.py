@@ -111,6 +111,7 @@ class ProductRequirementsTest(unittest.TestCase):
                 self.assertIn("[[CAROUSEL_PNG_JSON]]", prompt)
                 self.assertIn("[[/CAROUSEL_PNG_JSON]]", prompt)
                 self.assertIn("7–9 объектов", prompt)
+                self.assertIn("не утверждай", prompt.lower())
 
     def test_content_command_without_brief_returns_help_without_model_call(self):
         with tempfile.TemporaryDirectory() as directory:
