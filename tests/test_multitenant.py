@@ -268,6 +268,34 @@ class MultiUserRuntimeTest(unittest.TestCase):
             self.assertFalse(list((root / "data/users/202/workspace/inbox").glob("*.jpg")))
             self.assertIn("голосовая заметка", json.dumps(store.history(101), ensure_ascii=False))
 
+    def test_multiple_photos_are_kept_as_separate_files(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            telegram = FakeTelegram([
+                Update(20, 101, "", photo_file_id="photo-1", sender_id=101),
+                Update(21, 101, "", photo_file_id="photo-2", sender_id=101),
+                Update(22, 101, "", photo_file_id="photo-3", sender_id=101),
+            ])
+            factory = CodexFactory()
+
+            MultiUserRuntime(
+                telegram,
+                factory,
+                self.make_store(root),
+                root / "offset",
+            ).tick()
+
+            photos = list(
+                (root / "data/users/101/workspace/inbox").glob("*.jpg")
+            )
+            self.assertEqual(3, len(photos))
+            self.assertEqual(3, len({photo.name for photo in photos}))
+            self.assertEqual({}, factory.runners)
+            acknowledgements = [text for _chat, text in telegram.sent]
+            self.assertTrue(any("Фото принято: 1" in text for text in acknowledgements))
+            self.assertTrue(any("Фото принято: 2" in text for text in acknowledgements))
+            self.assertTrue(any("Фото принято: 3" in text for text in acknowledgements))
+
     def test_owner_file_can_be_received_changed_and_returned_from_outbox(self):
         class FileEditingCodex:
             def __init__(self, workspace):
@@ -377,6 +405,10 @@ class MultiUserRuntimeTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             codex = CarouselCodex()
+            store = self.make_store(root)
+            workspace = store.context(101).workspace
+            (workspace / "inbox/photo-one.jpg").write_bytes(b"first")
+            (workspace / "inbox/photo-two.jpg").write_bytes(b"second")
             telegram = FakeTelegram([
                 Update(
                     14,
@@ -388,12 +420,13 @@ class MultiUserRuntimeTest(unittest.TestCase):
             MultiUserRuntime(
                 telegram,
                 lambda _workspace: codex,
-                self.make_store(root),
+                store,
                 root / "offset",
             ).tick()
 
             self.assertEqual(7, len(telegram.sent_documents))
             self.assertIn("CAROUSEL_PNG_JSON", codex.prompts[0])
+            self.assertIn("inbox/", codex.prompts[0])
             self.assertTrue(any("Собираю карусель" in text for _chat, text in telegram.sent))
 
     def test_invalid_carousel_metadata_never_leaks_into_telegram(self):
