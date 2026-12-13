@@ -8,7 +8,7 @@ import re
 from dataclasses import dataclass
 from pathlib import Path
 
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw, ImageFont, ImageOps
 
 
 WIDTH = 1080
@@ -37,6 +37,36 @@ class CarouselError(ValueError):
 class Slide:
     title: str
     body: str
+
+
+SLIDE_MARKER = re.compile(
+    r"(?im)^\s*(?:#{1,3}\s*)?(?:слайд\s*)?(\d{1,2})\s*[.:)\-–—]*\s*(.*)$"
+)
+
+
+def parse_numbered_slides(text: str) -> list[Slide]:
+    """Parse an already written 7–9 slide brief without asking a model to rewrite it."""
+    source = str(text).strip()
+    matches = list(SLIDE_MARKER.finditer(source))
+    if not 7 <= len(matches) <= 9:
+        return []
+    numbers = [int(match.group(1)) for match in matches]
+    if numbers != list(range(1, len(matches) + 1)):
+        return []
+    slides: list[Slide] = []
+    for index, match in enumerate(matches):
+        end = matches[index + 1].start() if index + 1 < len(matches) else len(source)
+        inline = match.group(2).strip()
+        following = source[match.end():end].strip()
+        lines = [line.strip(" \t-–—•") for line in following.splitlines() if line.strip()]
+        title = inline or (lines.pop(0) if lines else "")
+        if not title:
+            return []
+        body = " ".join(lines)
+        if len(title) > 140 or len(body) > 600:
+            return []
+        slides.append(Slide(title=title, body=body))
+    return slides
 
 
 def _clean_text(value: object, field: str, limit: int) -> str:
@@ -144,8 +174,35 @@ def _layout(draw: ImageDraw.ImageDraw, slide: Slide, cover: bool):
     raise CarouselError("carousel text does not fit the slide")
 
 
-def _render_slide(slide: Slide, index: int, total: int, destination: Path) -> None:
-    image = Image.new("RGB", (WIDTH, HEIGHT), BG)
+def _photo_background(path: Path) -> Image.Image:
+    with Image.open(path) as source:
+        source = ImageOps.exif_transpose(source).convert("RGB")
+        image = ImageOps.fit(
+            source,
+            (WIDTH, HEIGHT),
+            method=Image.Resampling.LANCZOS,
+            centering=(0.5, 0.35),
+        )
+    overlay = Image.new("RGBA", (WIDTH, HEIGHT), (0, 0, 0, 0))
+    overlay_draw = ImageDraw.Draw(overlay)
+    for y in range(HEIGHT):
+        if y < int(HEIGHT * 0.38):
+            alpha = 35
+        else:
+            progress = (y - HEIGHT * 0.38) / (HEIGHT * 0.62)
+            alpha = int(35 + 215 * min(1.0, progress ** 1.15))
+        overlay_draw.line((0, y, WIDTH, y), fill=(0, 0, 0, alpha))
+    return Image.alpha_composite(image.convert("RGBA"), overlay).convert("RGB")
+
+
+def _render_slide(
+    slide: Slide,
+    index: int,
+    total: int,
+    destination: Path,
+    photo_path: Path | None = None,
+) -> None:
+    image = _photo_background(photo_path) if photo_path else Image.new("RGB", (WIDTH, HEIGHT), BG)
     draw = ImageDraw.Draw(image)
     cover = index == 1
     final = index == total
@@ -154,13 +211,18 @@ def _render_slide(slide: Slide, index: int, total: int, destination: Path) -> No
     )
 
     small = _font(FONT_REGULAR, 24)
-    label = "AI-МАРКЕТОЛОГ"
-    draw.text((MARGIN, 44), label, fill=MUTED, font=small)
     counter = f"{index}/{total}"
     counter_width = draw.textbbox((0, 0), counter, font=small)[2]
-    draw.text((WIDTH - MARGIN - counter_width, 44), counter, fill=MUTED, font=small)
+    draw.text(
+        (WIDTH - MARGIN - counter_width, 44),
+        counter,
+        fill=WHITE if photo_path else MUTED,
+        font=small,
+    )
 
-    if cover:
+    if photo_path:
+        y = max(260, HEIGHT - total_h - 125)
+    elif cover:
         draw.rounded_rectangle((MARGIN, 150, 305, 204), radius=27, fill=YELLOW)
         pill_font = _font(FONT_BOLD, 23)
         draw.text((MARGIN + 27, 164), "ПОСТ-КАРУСЕЛЬ", fill=BG, font=pill_font)
@@ -173,16 +235,17 @@ def _render_slide(slide: Slide, index: int, total: int, destination: Path) -> No
     text_x = MARGIN if cover else MARGIN + 40
     max_x = WIDTH - MARGIN
     for line in title_lines:
-        draw.text((text_x, y), line, fill=WHITE, font=title_font)
+        draw.text((text_x, y), line, fill=YELLOW if photo_path else WHITE, font=title_font)
         y += title_step
     y += 45
-    if cover:
+    if cover and not photo_path:
         draw.rectangle((text_x, y - 18, min(max_x, text_x + 210), y - 12), fill=YELLOW)
     for line in body_lines:
-        draw.text((text_x, y), line, fill=GRAY if not final else WHITE, font=body_font)
+        body_fill = WHITE if photo_path or final else GRAY
+        draw.text((text_x, y), line, fill=body_fill, font=body_font)
         y += body_step
 
-    if final:
+    if final and not photo_path:
         draw.rounded_rectangle(
             (MARGIN, HEIGHT - 160, WIDTH - MARGIN, HEIGHT - 90),
             radius=30,
@@ -194,10 +257,23 @@ def _render_slide(slide: Slide, index: int, total: int, destination: Path) -> No
         footer_width = draw.textbbox((0, 0), footer, font=footer_font)[2]
         draw.text(((WIDTH - footer_width) // 2, HEIGHT - 140), footer, fill=YELLOW, font=footer_font)
 
+    handle = "@dulmabuyantueva"
+    handle_width = draw.textbbox((0, 0), handle, font=small)[2]
+    draw.text(
+        ((WIDTH - handle_width) // 2, HEIGHT - 54),
+        handle,
+        fill=WHITE if photo_path else MUTED,
+        font=small,
+    )
+
     image.save(destination, format="PNG", optimize=True)
 
 
-def render_carousel(slides: list[Slide], output_dir: Path) -> list[Path]:
+def render_carousel(
+    slides: list[Slide],
+    output_dir: Path,
+    photo_paths: list[Path] | None = None,
+) -> list[Path]:
     """Render a validated manifest into individual 1080x1350 PNG files."""
     if not 7 <= len(slides) <= 9:
         raise CarouselError("carousel must contain 7 to 9 slides")
@@ -206,11 +282,13 @@ def render_carousel(slides: list[Slide], output_dir: Path) -> list[Path]:
         raise CarouselError("carousel output directory cannot be a symlink")
     output_dir.mkdir(parents=True, exist_ok=True, mode=0o700)
     output_dir.chmod(0o700)
+    photos = [Path(path) for path in (photo_paths or []) if Path(path).is_file()]
     files = []
     for index, slide in enumerate(slides, 1):
         destination = output_dir / f"slide-{index:02d}.png"
         temporary = destination.with_suffix(".png.tmp")
-        _render_slide(slide, index, len(slides), temporary)
+        photo = photos[(index - 1) % len(photos)] if photos else None
+        _render_slide(slide, index, len(slides), temporary, photo_path=photo)
         temporary.chmod(0o600)
         os.replace(temporary, destination)
         files.append(destination)
