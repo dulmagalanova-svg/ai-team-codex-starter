@@ -576,7 +576,12 @@ class MultiUserRuntime:
                 processed += 1
                 continue
             original_text = text
-            effective_command = command or self._natural_content_command(text)
+            ready_slides_without_command = parse_numbered_slides(original_text)
+            effective_command = (
+                command
+                or ("/carousel" if ready_slides_without_command else "")
+                or self._natural_content_command(text)
+            )
             if command:
                 text = self._expand_content_command(text)
             elif effective_command:
