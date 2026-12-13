@@ -95,7 +95,7 @@ class CodexRunner:
         workspace: Path,
         codex_bin: str = "codex",
         run: Callable = subprocess.run,
-        timeout: int = 180,
+        timeout: int = 600,
     ):
         self.workspace = Path(workspace)
         self.codex_bin = codex_bin
@@ -171,15 +171,18 @@ class CodexRunner:
                 str(output),
                 "-",
             ]
-            result = self._run(
-                command,
-                input=prompt,
-                text=True,
-                capture_output=True,
-                timeout=self.timeout,
-                check=False,
-                env=_safe_child_environment(),
-            )
+            try:
+                result = self._run(
+                    command,
+                    input=prompt,
+                    text=True,
+                    capture_output=True,
+                    timeout=self.timeout,
+                    check=False,
+                    env=_safe_child_environment(),
+                )
+            except subprocess.TimeoutExpired as error:
+                raise RuntimeError("codex_timeout") from error
             if result.returncode != 0:
                 raise RuntimeError("Codex could not produce an answer")
             answer = output.read_text(encoding="utf-8").strip() if output.exists() else ""
