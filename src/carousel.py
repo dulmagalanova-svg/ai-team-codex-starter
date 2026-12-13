@@ -257,7 +257,7 @@ def _render_slide(
         footer_width = draw.textbbox((0, 0), footer, font=footer_font)[2]
         draw.text(((WIDTH - footer_width) // 2, HEIGHT - 140), footer, fill=YELLOW, font=footer_font)
 
-    handle = "@dulmabuyantueva"
+    handle = "@author"
     handle_width = draw.textbbox((0, 0), handle, font=small)[2]
     draw.text(
         ((WIDTH - handle_width) // 2, HEIGHT - 54),
