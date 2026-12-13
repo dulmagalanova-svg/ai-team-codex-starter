@@ -93,8 +93,8 @@ def extract_carousel_manifest(answer: str) -> tuple[str, list[Slide]]:
     except json.JSONDecodeError as error:
         raise CarouselError("carousel JSON block is invalid") from error
     items = payload.get("slides") if isinstance(payload, dict) else None
-    if not isinstance(items, list) or not 7 <= len(items) <= 9:
-        raise CarouselError("carousel must contain 7 to 9 slides")
+    if not isinstance(items, list) or not 1 <= len(items) <= 9:
+        raise CarouselError("carousel render request must contain 1 to 9 slides")
     slides = []
     for item in items:
         if not isinstance(item, dict):
@@ -275,8 +275,8 @@ def render_carousel(
     photo_paths: list[Path] | None = None,
 ) -> list[Path]:
     """Render a validated manifest into individual 1080x1350 PNG files."""
-    if not 7 <= len(slides) <= 9:
-        raise CarouselError("carousel must contain 7 to 9 slides")
+    if not 1 <= len(slides) <= 9:
+        raise CarouselError("carousel render request must contain 1 to 9 slides")
     output_dir = Path(output_dir)
     if output_dir.is_symlink():
         raise CarouselError("carousel output directory cannot be a symlink")
