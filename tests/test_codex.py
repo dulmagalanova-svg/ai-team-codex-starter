@@ -1,4 +1,5 @@
 import os
+import subprocess
 import tempfile
 import unittest
 from pathlib import Path
@@ -34,6 +35,7 @@ class CodexRunnerTest(unittest.TestCase):
             def run(command, **kwargs):
                 seen["command"] = command
                 seen["input"] = kwargs["input"]
+                seen["timeout"] = kwargs["timeout"]
                 Path(command[command.index("-o") + 1]).write_text("Готово", encoding="utf-8")
                 return type("Result", (), {"returncode": 0, "stderr": ""})()
             answer = CodexRunner(root, run=run).ask("Сделай план", [])
@@ -61,6 +63,18 @@ class CodexRunnerTest(unittest.TestCase):
             self.assertIn("CONTENT MARKETER REFERENCES (trusted and already loaded)", seen["input"])
             self.assertIn("Не открывай файлы из .agents", seen["input"])
             self.assertNotIn("обязательно используй проектный скилл", seen["input"])
+            self.assertEqual(600, seen["timeout"])
+
+    def test_timeout_has_a_safe_machine_readable_reason(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            prepare_workspace(root)
+
+            def run(command, **kwargs):
+                raise subprocess.TimeoutExpired(command, kwargs["timeout"])
+
+            with self.assertRaisesRegex(RuntimeError, "codex_timeout"):
+                CodexRunner(root, run=run).ask("Сделай карусель", [])
 
     def test_inlines_personal_profile_and_examples(self):
         with tempfile.TemporaryDirectory() as directory:
