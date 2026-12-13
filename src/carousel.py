@@ -282,7 +282,17 @@ def render_carousel(
         raise CarouselError("carousel output directory cannot be a symlink")
     output_dir.mkdir(parents=True, exist_ok=True, mode=0o700)
     output_dir.chmod(0o700)
-    photos = [Path(path) for path in (photo_paths or []) if Path(path).is_file()]
+    photos = []
+    for candidate in photo_paths or []:
+        path = Path(candidate)
+        if not path.is_file() or path.is_symlink():
+            continue
+        try:
+            with Image.open(path) as source:
+                source.verify()
+        except (OSError, ValueError, SyntaxError):
+            continue
+        photos.append(path)
     files = []
     for index, slide in enumerate(slides, 1):
         destination = output_dir / f"slide-{index:02d}.png"
