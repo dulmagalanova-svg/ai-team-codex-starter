@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import logging
 import os
+import re
 import shutil
 import time
 import uuid
@@ -60,6 +61,11 @@ CONTENT_COMMANDS = {
         + " Материал:\n"
     ),
 }
+NATURAL_CAROUSEL_PATTERN = re.compile(
+    r"\b(?:сделай|создай|собери|подготовь|оформи)\b"
+    r".{0,160}\b(?:карусел\w*|png[\s-]*слайд\w*)\b",
+    flags=re.IGNORECASE | re.DOTALL,
+)
 
 
 @dataclass(frozen=True)
@@ -417,6 +423,12 @@ class MultiUserRuntime:
             return None
         return CONTENT_COMMANDS[command] + parts[1].strip()
 
+    @staticmethod
+    def _natural_content_command(text: str) -> str:
+        if NATURAL_CAROUSEL_PATTERN.search(text):
+            return "/carousel"
+        return ""
+
     def tick(self) -> int:
         processed = 0
         starting_offset = self._offset()
@@ -515,7 +527,11 @@ class MultiUserRuntime:
                 self._write_offset(update.update_id + 1)
                 processed += 1
                 continue
-            text = self._expand_content_command(text)
+            effective_command = command or self._natural_content_command(text)
+            if command:
+                text = self._expand_content_command(text)
+            elif effective_command:
+                text = CONTENT_COMMANDS[effective_command] + text.strip()
             if text is None:
                 self.telegram.send(
                     "Добавьте тему или описание контент-задачи.", chat_id=update.chat_id
@@ -523,19 +539,39 @@ class MultiUserRuntime:
                 self._write_offset(update.update_id + 1)
                 processed += 1
                 continue
+            render_png_carousel = effective_command in {"/carousel", "/pack"}
+            if render_png_carousel:
+                self.telegram.send(
+                    "Собираю карусель и готовые PNG. Это может занять несколько минут.",
+                    chat_id=update.chat_id,
+                )
+            codex_succeeded = False
             try:
                 answer = self.codex_factory(context.workspace).ask(
                     text, self.user_store.history(user_id)
                 )
-            except Exception:
-                answer = (
-                    "Не удалось подготовить черновик. Проверьте авторизацию Codex и повторите."
+                codex_succeeded = True
+            except Exception as error:
+                self.logger.warning(
+                    "event=codex_error role=%s kind=%s",
+                    context.role,
+                    type(error).__name__,
                 )
+                if str(error) == "codex_timeout":
+                    answer = (
+                        "Карусель не успела собраться за 10 минут. Попробуйте сократить "
+                        "задачу или повторите запрос."
+                    )
+                else:
+                    answer = (
+                        "Не удалось подготовить черновик. Проверьте авторизацию Codex "
+                        "и повторите."
+                    )
             clean = self._send_answer(
                 answer,
                 update,
                 context,
-                render_png_carousel=command in {"/carousel", "/pack"},
+                render_png_carousel=render_png_carousel and codex_succeeded,
             )
             self.user_store.remember(user_id, "user", text)
             self.user_store.remember(user_id, "assistant", clean)
