@@ -5,7 +5,12 @@ from pathlib import Path
 
 from PIL import Image
 
-from src.carousel import CarouselError, extract_carousel_manifest, render_carousel
+from src.carousel import (
+    CarouselError,
+    extract_carousel_manifest,
+    parse_numbered_slides,
+    render_carousel,
+)
 
 
 def manifest_block(count=7):
@@ -21,6 +26,18 @@ def manifest_block(count=7):
 
 
 class CarouselTest(unittest.TestCase):
+    def test_parses_ready_numbered_slide_text_without_rewriting(self):
+        text = "\n\n".join(
+            f"Слайд {number}\nЗаголовок {number}\nТочный текст {number}."
+            for number in range(1, 8)
+        )
+
+        slides = parse_numbered_slides(text)
+
+        self.assertEqual(7, len(slides))
+        self.assertEqual("Заголовок 1", slides[0].title)
+        self.assertEqual("Точный текст 1.", slides[0].body)
+
     def test_extracts_manifest_and_removes_private_json_from_answer(self):
         answer = "Текст карусели для владельца.\n\n" + manifest_block(8)
 
@@ -51,6 +68,25 @@ class CarouselTest(unittest.TestCase):
                 with Image.open(path) as image:
                     self.assertEqual("PNG", image.format)
                     self.assertEqual((1080, 1350), image.size)
+
+    def test_renderer_uses_user_photos_as_slide_backgrounds(self):
+        _clean, slides = extract_carousel_manifest(manifest_block(7))
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            photos = []
+            for number, color in enumerate(
+                [(220, 40, 40), (40, 180, 40), (40, 40, 220)], 1
+            ):
+                path = root / f"photo-{number}.jpg"
+                Image.new("RGB", (900, 1200), color).save(path)
+                photos.append(path)
+
+            files = render_carousel(slides, root / "out", photo_paths=photos)
+
+            for path, channel in zip(files[:3], range(3)):
+                with Image.open(path) as image:
+                    color = image.getpixel((540, 250))
+                    self.assertGreater(color[channel], max(color[(channel + 1) % 3], color[(channel + 2) % 3]) * 2)
 
 
 if __name__ == "__main__":
