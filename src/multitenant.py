@@ -15,7 +15,9 @@ from typing import Callable
 
 from .carousel import (
     CarouselError,
+    Slide,
     extract_carousel_manifest,
+    parse_numbered_slides,
     render_carousel,
     strip_carousel_metadata,
 )
@@ -36,7 +38,9 @@ CAROUSEL_PNG_CONTRACT = (
     "ограждения: [[CAROUSEL_PNG_JSON]] затем валидный JSON вида "
     '{"slides":[{"title":"Короткий заголовок","body":"Короткий текст"}]} '
     "и затем [[/CAROUSEL_PNG_JSON]]. В массиве должно быть 7–9 объектов строго "
-    "в порядке слайдов. Не упоминай технический блок в обычном ответе."
+    "в порядке слайдов. Не упоминай технический блок в обычном ответе. Не утверждай, "
+    "что изображения уже показаны или отправлены: файлы отправит бот только после "
+    "успешной сборки."
 )
 CONTENT_COMMANDS = {
     "/post": (
@@ -316,14 +320,26 @@ class MultiUserRuntime:
         update,
         context: UserContext,
         render_png_carousel: bool = False,
+        prepared_slides: list[Slide] | None = None,
     ) -> str:
         carousel_files: list[Path] = []
         carousel_failed = False
         if render_png_carousel:
             try:
-                answer, slides = extract_carousel_manifest(answer)
+                if prepared_slides is None:
+                    answer, slides = extract_carousel_manifest(answer)
+                else:
+                    slides = prepared_slides
                 output_dir = context.workspace / "outbox" / f"carousel-{uuid.uuid4().hex}"
-                carousel_files = render_carousel(slides, output_dir)
+                photo_paths = [
+                    context.workspace / relative
+                    for relative in self._recent_photo_paths(context, limit=3)
+                ]
+                carousel_files = render_carousel(
+                    slides,
+                    output_dir,
+                    photo_paths=photo_paths,
+                )
             except (CarouselError, OSError):
                 answer = strip_carousel_metadata(answer)
                 carousel_failed = True
@@ -559,6 +575,7 @@ class MultiUserRuntime:
                 self._write_offset(update.update_id + 1)
                 processed += 1
                 continue
+            original_text = text
             effective_command = command or self._natural_content_command(text)
             if command:
                 text = self._expand_content_command(text)
@@ -585,6 +602,30 @@ class MultiUserRuntime:
                     "Собираю карусель и готовые PNG. Это может занять несколько минут.",
                     chat_id=update.chat_id,
                 )
+            direct_source = original_text
+            if command in CONTENT_COMMANDS:
+                parts = original_text.strip().split(maxsplit=1)
+                direct_source = parts[1] if len(parts) == 2 else ""
+            direct_slides = (
+                parse_numbered_slides(direct_source) if render_png_carousel else []
+            )
+            if direct_slides:
+                answer = "PNG-карусель готова. Текст сохранён без переписывания."
+                clean = self._send_answer(
+                    answer,
+                    update,
+                    context,
+                    render_png_carousel=True,
+                    prepared_slides=direct_slides,
+                )
+                self.user_store.remember(user_id, "user", original_text)
+                self.user_store.remember(user_id, "assistant", clean)
+                self.logger.info(
+                    "event=handled role=%s kind=carousel_direct", context.role
+                )
+                self._write_offset(update.update_id + 1)
+                processed += 1
+                continue
             codex_succeeded = False
             try:
                 answer = self.codex_factory(context.workspace).ask(
