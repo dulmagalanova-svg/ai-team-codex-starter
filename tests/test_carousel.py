@@ -80,8 +80,14 @@ class CarouselTest(unittest.TestCase):
                 path = root / f"photo-{number}.jpg"
                 Image.new("RGB", (900, 1200), color).save(path)
                 photos.append(path)
+            broken = root / "broken.jpg"
+            broken.write_text("not an image", encoding="utf-8")
 
-            files = render_carousel(slides, root / "out", photo_paths=photos)
+            files = render_carousel(
+                slides,
+                root / "out",
+                photo_paths=[broken, *photos],
+            )
 
             for path, channel in zip(files[:3], range(3)):
                 with Image.open(path) as image:
