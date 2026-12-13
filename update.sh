@@ -26,7 +26,7 @@ backup="$APP_DIR.previous-$stamp"
 mkdir -p "$stage_app"
 
 echo "Шаг 1/4. Собираю и проверяю новую версию отдельно"
-for path in src tests templates docs scripts systemd; do
+for path in src tests templates docs scripts systemd .github; do
   cp -a "$SOURCE_ROOT/$path" "$stage_app/$path"
 done
 for file in README.md LICENSE VERSION .env.example install.sh start.sh doctor.py \
