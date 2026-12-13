@@ -407,8 +407,12 @@ class MultiUserRuntimeTest(unittest.TestCase):
             codex = CarouselCodex()
             store = self.make_store(root)
             workspace = store.context(101).workspace
-            (workspace / "inbox/photo-one.jpg").write_bytes(b"first")
-            (workspace / "inbox/photo-two.jpg").write_bytes(b"second")
+            Image.new("RGB", (900, 1200), (180, 90, 90)).save(
+                workspace / "inbox/photo-one.jpg"
+            )
+            Image.new("RGB", (900, 1200), (90, 180, 90)).save(
+                workspace / "inbox/photo-two.jpg"
+            )
             telegram = FakeTelegram([
                 Update(
                     14,
@@ -428,6 +432,29 @@ class MultiUserRuntimeTest(unittest.TestCase):
             self.assertIn("CAROUSEL_PNG_JSON", codex.prompts[0])
             self.assertIn("inbox/", codex.prompts[0])
             self.assertTrue(any("Собираю карусель" in text for _chat, text in telegram.sent))
+
+    def test_ready_slide_text_bypasses_codex_and_renders_immediately(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            factory = CodexFactory()
+            brief = "\n\n".join(
+                f"Слайд {number}\nЗаголовок {number}\nГотовый текст {number}."
+                for number in range(1, 8)
+            )
+            telegram = FakeTelegram([
+                Update(30, 101, "/carousel " + brief, sender_id=101)
+            ])
+
+            MultiUserRuntime(
+                telegram,
+                factory,
+                self.make_store(root),
+                root / "offset",
+            ).tick()
+
+            self.assertEqual({}, factory.runners)
+            self.assertEqual(7, len(telegram.sent_documents))
+            self.assertTrue(any("текст сохранён" in text.lower() for _chat, text in telegram.sent))
 
     def test_invalid_carousel_metadata_never_leaks_into_telegram(self):
         class InvalidCarouselCodex:
