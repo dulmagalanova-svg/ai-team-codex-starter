@@ -91,6 +91,27 @@ class ProductRequirementsTest(unittest.TestCase):
                 self.assertEqual(1, len(codex.calls))
                 self.assertIn(expected, codex.calls[0][0])
 
+    def test_carousel_commands_request_private_png_manifest(self):
+        for incoming in (
+            "/carousel Ошибки найма",
+            "/pack Ошибки найма",
+        ):
+            with self.subTest(incoming=incoming), tempfile.TemporaryDirectory() as directory:
+                root = Path(directory)
+                codex = RecordingCodex()
+                telegram = FakeTelegram([Update(1, 101, incoming, sender_id=101)])
+                MultiUserRuntime(
+                    telegram,
+                    lambda _workspace: codex,
+                    self.make_store(root),
+                    root / "offset",
+                ).tick()
+
+                prompt = codex.calls[0][0]
+                self.assertIn("[[CAROUSEL_PNG_JSON]]", prompt)
+                self.assertIn("[[/CAROUSEL_PNG_JSON]]", prompt)
+                self.assertIn("7–9 объектов", prompt)
+
     def test_content_command_without_brief_returns_help_without_model_call(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

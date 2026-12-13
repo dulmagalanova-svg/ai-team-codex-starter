@@ -3,9 +3,12 @@
 
 from __future__ import annotations
 
+import json
 import tempfile
 import sys
 from pathlib import Path
+
+from PIL import Image
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
@@ -18,6 +21,7 @@ class Telegram:
     def __init__(self, updates):
         self.updates = updates
         self.sent = []
+        self.sent_documents = []
         self.next_offset = 0
 
     def poll(self, offset):
@@ -28,12 +32,25 @@ class Telegram:
     def send(self, text, chat_id=None):
         self.sent.append((chat_id, text))
 
+    def send_document(self, path, caption="", chat_id=None):
+        self.sent_documents.append((chat_id, Path(path), caption))
+
     def download_voice(self, _file_id, destination):
         destination.write_bytes(b"voice")
 
 
 class Codex:
     def ask(self, text, _history):
+        if text.startswith("Создай карусель"):
+            slides = [
+                {"title": f"Слайд {number}", "body": f"Мысль {number}"}
+                for number in range(1, 8)
+            ]
+            return (
+                "Карусель готова.\n[[CAROUSEL_PNG_JSON]]\n"
+                + json.dumps({"slides": slides}, ensure_ascii=False)
+                + "\n[[/CAROUSEL_PNG_JSON]]"
+            )
         return "Черновик: " + text[:80]
 
 
@@ -70,12 +87,19 @@ def main() -> int:
         require(any(chat == 999 and "нет доступа" in text.lower() for chat, text in telegram.sent), "unauthorized ID denied")
         require(not (root / "data/users/999").exists(), "unauthorized storage not created")
 
-        after_restart = Telegram([Update(5, 101, "/reels новая тема", sender_id=101)])
+        after_restart = Telegram([
+            Update(5, 101, "/reels новая тема", sender_id=101),
+            Update(6, 101, "/carousel новая тема", sender_id=101),
+        ])
         second = MultiUserRuntime(
             after_restart, lambda _workspace: Codex(), store, root / "offset", transcriber=Voice()
         )
-        require(second.tick() == 1, "new runtime resumes from persisted offset")
+        require(second.tick() == 2, "new runtime resumes from persisted offset")
         require(any("ровно 5" in text for _, text in after_restart.sent), "answer works after simulated reboot")
+        require(len(after_restart.sent_documents) == 7, "carousel returned seven PNG files")
+        for _chat, path, _caption in after_restart.sent_documents:
+            with Image.open(path) as image:
+                require(image.size == (1080, 1350), f"{path.name} is 1080x1350")
     print("OFFLINE_SMOKE=PASS")
     print("LIVE_CLEAN_UBUNTU_SMOKE=NOT_RUN")
     return 0

@@ -8,6 +8,7 @@ import pwd
 import shutil
 import stat
 import subprocess
+import importlib.util
 from pathlib import Path
 
 from src.config import ConfigError, load_config, load_env_file
@@ -39,6 +40,12 @@ def main() -> int:
     checks: list[tuple[str, bool]] = []
     checks.append(("Python 3.9+", True))
     checks.append(("Bubblewrap найден", bubblewrap_ready()))
+    checks.append(("Pillow для PNG найден", importlib.util.find_spec("PIL") is not None))
+    checks.append((
+        "Шрифты карусели найдены",
+        Path("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf").is_file()
+        and Path("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf").is_file(),
+    ))
     try:
         account = pwd.getpwnam(SERVICE_USER)
         checks.append(("Сервисный пользователь существует", True))

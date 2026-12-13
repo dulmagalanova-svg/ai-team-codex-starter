@@ -15,6 +15,14 @@ def prepare_workspace(root: Path) -> None:
         "SKILL_INLINE_MARKER: создавай черновики контента только по подтверждённым фактам.",
         encoding="utf-8",
     )
+    references = skill_dir / "references"
+    references.mkdir()
+    (references / "style-guide.md").write_text(
+        "STYLE_REFERENCE_MARKER: короткие фразы.", encoding="utf-8"
+    )
+    (references / "example-posts.md").write_text(
+        "EXAMPLE_REFERENCE_MARKER: авторский пример.", encoding="utf-8"
+    )
 
 
 class CodexRunnerTest(unittest.TestCase):
@@ -47,7 +55,11 @@ class CodexRunnerTest(unittest.TestCase):
             self.assertIn("контента", seen["input"])
             self.assertIn("правила этого скилла имеют приоритет", seen["input"])
             self.assertIn("SKILL_INLINE_MARKER", seen["input"])
+            self.assertIn("STYLE_REFERENCE_MARKER", seen["input"])
+            self.assertIn("EXAMPLE_REFERENCE_MARKER", seen["input"])
             self.assertIn("CONTENT MARKETER SKILL (trusted and already loaded)", seen["input"])
+            self.assertIn("CONTENT MARKETER REFERENCES (trusted and already loaded)", seen["input"])
+            self.assertIn("Не открывай файлы из .agents", seen["input"])
             self.assertNotIn("обязательно используй проектный скилл", seen["input"])
 
     def test_inlines_personal_profile_and_examples(self):

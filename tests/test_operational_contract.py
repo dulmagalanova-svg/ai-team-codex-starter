@@ -55,6 +55,8 @@ class OperationalContractTest(unittest.TestCase):
         self.assertIn("server_configure.py", installer)
         self.assertIn("service_install.py", installer)
         self.assertIn("doctor.py", installer)
+        self.assertIn("python3-pil", installer)
+        self.assertIn("fonts-dejavu-core", installer)
         self.assertTrue((ROOT / "docs/LESSON-1-INSTALL.md").is_file())
         self.assertTrue((ROOT / "docs/LESSON-2-CONTENT.md").is_file())
         self.assertIn("120 минут", (ROOT / "docs/LIMITATIONS.md").read_text(encoding="utf-8"))

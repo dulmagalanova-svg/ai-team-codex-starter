@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>AI-маркетолог 24/7 в Telegram — спецификация</title>
+  <style>
+    body{margin:0;background:#f5f2ea;color:#1c1c1c;font:18px/1.58 Arial,sans-serif}
+    main{max-width:920px;margin:0 auto;padding:56px 28px 80px}
+    h1{font-size:44px;line-height:1.08;margin:0 0 12px} h2{margin-top:42px;font-size:28px}
+    h3{margin-top:28px}.lead{font-size:22px;color:#444}.tag{display:inline-block;background:#ffe083;padding:7px 12px;border-radius:20px;font-weight:700}
+    section{background:#fff;margin:18px 0;padding:24px 28px;border-radius:16px;box-shadow:0 5px 25px #0000000d}
+    code,pre{font-family:ui-monospace,SFMono-Regular,Consolas,monospace} pre{overflow:auto;background:#181818;color:#f5f5f5;padding:18px;border-radius:12px}
+    .ok{border-left:6px solid #2e8b57}.warn{border-left:6px solid #d49b20}.muted{color:#666}
+    li{margin:8px 0}@media(max-width:600px){main{padding:28px 16px}h1{font-size:34px}section{padding:20px}}
+  </style>
+</head>
+<body><main>
+  <span class="tag">Проект для согласования · 2990 ₽</span>
+  <h1>AI-маркетолог 24/7 в Telegram</h1>
+  <p class="lead">Два урока для новичка: клонировать готовый репозиторий, запустить закрытого агента на Ubuntu VPS и получать контент из текста или голосовой мысли.</p>
+
+  <section class="ok"><h2>Итог ученика</h2><ol>
+    <li>Готовый черновик Telegram-поста.</li><li>Текст и 7–9 готовых PNG-слайдов.</li><li>Ровно пять хуков Reels.</li><li>Полный пакет по одной команде.</li>
+  </ol><p>Бот работает при выключенном компьютере, доступен только владельцу, не публикует сам и не выдумывает факты.</p></section>
+
+  <section><h2>Рекомендуемая модель продукта</h2><p>Self-hosted starter: ученик выполняет <code>git clone</code> и запускает один установщик. Скрипт сам создаёт отдельного Linux-пользователя, ставит зависимости, запускает безопасный вход Codex, сохраняет секреты и включает systemd.</p><p>Настройка стиля идёт через Telegram-команды <code>/setup</code>, <code>/profile</code> и <code>/example</code>. Ручного редактирования кода и файлов через nano в финальном уроке не будет.</p></section>
+
+  <section><h2>Урок 1 — установка и запуск</h2><ol>
+    <li>Схема Telegram → бот → VPS → Codex → ответ.</li><li>BotFather, токен и numeric Telegram ID.</li><li>Ubuntu VPS: минимум 2 ГБ RAM и 20 ГБ диска.</li><li>SSH, clone репозитория и один установщик.</li><li>Скрытый ввод Telegram, Groq и Codex device-auth.</li><li>Первый тест, reboot, отказ чужому ID.</li><li>Пять ошибок, обновление, отзыв ключей и удаление.</li>
+  </ol></section>
+
+  <section><h2>Урок 2 — настройка маркетолога</h2><ol>
+    <li>Telegram-анкета: автор, аудитория, продукт, тон, запреты и CTA.</li><li>3–5 собственных примеров через <code>/example</code>.</li><li>Проверка <code>/post</code>, <code>/carousel</code>, <code>/reels</code> и <code>/pack</code>.</li><li>Голосовая мысль и точная обратная связь.</li><li>Обновление профиля без переустановки и терминала.</li><li>Проверка фактов и отсутствия автопубликации.</li>
+  </ol></section>
+
+  <section><h2>Что входит</h2><ul><li>Один владелец, закрытый allowlist.</li><li>Текст, голосовые, фото и документы.</li><li>Готовые PNG-карусели 1080 × 1350 в фиксированном шаблоне.</li><li>Управляемый системный контент-навык.</li><li>Автозапуск, диагностика, безопасные журналы.</li><li>Два урока, HTML-конспект, расходы, ошибки, обновление и удаление.</li></ul></section>
+
+  <section class="warn"><h2>Что не входит в 2990 ₽</h2><ul><li>Автоматическая публикация.</li><li>Индивидуальный дизайн, собственные фото, логотипы и произвольные шрифты.</li><li>Планировщик и массовый SaaS.</li><li>Произвольное изменение системных навыков.</li><li>Гарантии просмотров или продаж.</li></ul><p>В базовой версии используется один проверенный шаблон карусели.</p></section>
+
+  <section><h2>Фактический статус</h2><p>Основа уже собрана: 45 автоматических тестов и offline smoke проходят. До продажи нужно добавить Telegram-настройку профиля, <code>/pack</code> и <code>/doctor</code>, заменить цену, опубликовать обезличенный репозиторий после разрешения, пройти чистый VPS и дать урок нетехническому тестировщику.</p></section>
+
+  <section><h2>Критерии приёмки</h2><ul><li>Первый ответ ≤ 90 минут, полный пакет ≤ 120 минут.</li><li>Ученик не пишет и не редактирует код.</li><li>Ubuntu clean install, голос, длинные ответы, reboot и deny проверены.</li><li>В логах и уроках нет токенов.</li><li>Публикации происходят только вручную.</li></ul></section>
+
+  <section><h2>Команды проверки</h2><pre>python3 -m unittest discover -s tests -v
+python3 -m compileall -q src tests scripts *.py
+bash -n install.sh start.sh uninstall.sh scripts/*.sh
+python3 scripts/scan_secrets.py .
+python3 scripts/smoke_test.py</pre></section>
+
+  <p class="muted">Публикация репозитория, аренда тестового VPS и production-действия выполняются только после отдельного подтверждения Дулмы.</p>
+</main></body></html>

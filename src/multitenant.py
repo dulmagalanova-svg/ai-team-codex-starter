@@ -12,6 +12,12 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable
 
+from .carousel import (
+    CarouselError,
+    extract_carousel_manifest,
+    render_carousel,
+    strip_carousel_metadata,
+)
 from .file_exchange import (
     FileExchangeError,
     check_file_size,
@@ -23,6 +29,13 @@ from .profile import ProfileError, ProfileStore
 
 
 MAX_INPUT_CHARS = 12_000
+CAROUSEL_PNG_CONTRACT = (
+    " После обычного ответа добавь технический блок для создания PNG без Markdown-"
+    "ограждения: [[CAROUSEL_PNG_JSON]] затем валидный JSON вида "
+    '{"slides":[{"title":"Короткий заголовок","body":"Короткий текст"}]} '
+    "и затем [[/CAROUSEL_PNG_JSON]]. В массиве должно быть 7–9 объектов строго "
+    "в порядке слайдов. Не упоминай технический блок в обычном ответе."
+)
 CONTENT_COMMANDS = {
     "/post": (
         "Создай готовый черновик Telegram-поста по материалу ниже. Сохрани факты, "
@@ -30,7 +43,9 @@ CONTENT_COMMANDS = {
     ),
     "/carousel": (
         "Создай карусель на 7–9 слайдов по материалу ниже. Дай обложку, короткий "
-        "текст каждого слайда, финальный CTA и подпись к публикации. Материал:\n"
+        "текст каждого слайда, финальный CTA и подпись к публикации."
+        + CAROUSEL_PNG_CONTRACT
+        + " Материал:\n"
     ),
     "/reels": (
         "Предложи ровно 5 хуков для Reels по материалу ниже. Для каждого дай "
@@ -40,7 +55,9 @@ CONTENT_COMMANDS = {
         "Создай полный контент-пакет по материалу ниже. Верни три раздела: "
         "1) готовый Telegram-пост; 2) текст карусели на 7–9 слайдов с обложкой, "
         "CTA и подписью; 3) ровно 5 хуков Reels. Не выдумывай факты и не обещай "
-        "охваты или продажи. Материал:\n"
+        "охваты или продажи."
+        + CAROUSEL_PNG_CONTRACT
+        + " Материал:\n"
     ),
 }
 
@@ -270,7 +287,23 @@ class MultiUserRuntime:
             return self._photo_text(update, context)
         return self._voice_text(update, context)
 
-    def _send_answer(self, answer: str, update, context: UserContext) -> str:
+    def _send_answer(
+        self,
+        answer: str,
+        update,
+        context: UserContext,
+        render_png_carousel: bool = False,
+    ) -> str:
+        carousel_files: list[Path] = []
+        carousel_failed = False
+        if render_png_carousel:
+            try:
+                answer, slides = extract_carousel_manifest(answer)
+                output_dir = context.workspace / "outbox" / f"carousel-{uuid.uuid4().hex}"
+                carousel_files = render_carousel(slides, output_dir)
+            except (CarouselError, OSError):
+                answer = strip_carousel_metadata(answer)
+                carousel_failed = True
         clean, markers = extract_send_files(answer)
         self.telegram.send(clean or "Файл готов.", chat_id=update.chat_id)
         failed = 0
@@ -285,6 +318,18 @@ class MultiUserRuntime:
         if failed:
             self.telegram.send(
                 "Не удалось отправить часть файлов. Разрешены только файлы из outbox.",
+                chat_id=update.chat_id,
+            )
+        for number, path in enumerate(carousel_files, 1):
+            self.telegram.send_document(
+                path,
+                f"Слайд {number}/{len(carousel_files)}",
+                chat_id=update.chat_id,
+            )
+        if carousel_failed:
+            self.telegram.send(
+                "Текст карусели готов, но PNG не удалось собрать. Повторите команду "
+                "ещё раз или сообщите администратору.",
                 chat_id=update.chat_id,
             )
         return clean or "Файл готов."
@@ -486,7 +531,12 @@ class MultiUserRuntime:
                 answer = (
                     "Не удалось подготовить черновик. Проверьте авторизацию Codex и повторите."
                 )
-            clean = self._send_answer(answer, update, context)
+            clean = self._send_answer(
+                answer,
+                update,
+                context,
+                render_png_carousel=command in {"/carousel", "/pack"},
+            )
             self.user_store.remember(user_id, "user", text)
             self.user_store.remember(user_id, "assistant", clean)
             kind = "voice" if update.voice_file_id else "photo" if update.photo_file_id else "document" if update.document_file_id else "text"

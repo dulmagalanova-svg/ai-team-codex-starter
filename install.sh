@@ -29,7 +29,7 @@ esac
 echo "Шаг 1/7. Устанавливаю системные пакеты"
 apt-get update
 DEBIAN_FRONTEND=noninteractive apt-get install -y \
-  bubblewrap ca-certificates curl git python3
+  bubblewrap ca-certificates curl fonts-dejavu-core git python3 python3-pil
 
 echo "Шаг 2/7. Создаю отдельного пользователя без sudo"
 if ! id "$SERVICE_USER" >/dev/null 2>&1; then

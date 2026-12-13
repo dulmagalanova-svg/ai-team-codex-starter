@@ -68,6 +68,27 @@ def _optional_text(path: Path, limit: int = 64_000) -> str:
     return path.read_text(encoding="utf-8")[:limit].strip()
 
 
+def _trusted_skill_bundle(skill_dir: Path) -> tuple[str, str]:
+    skill_dir = Path(skill_dir)
+    skill = _optional_text(skill_dir / "SKILL.md")
+    references_root = skill_dir / "references"
+    if references_root.is_symlink() or not references_root.is_dir():
+        return skill, ""
+    sections = []
+    remaining = 64_000
+    for path in sorted(references_root.rglob("*.md")):
+        if remaining <= 0 or path.is_symlink() or not path.is_file():
+            continue
+        content = _optional_text(path, limit=remaining)
+        if not content:
+            continue
+        relative = path.relative_to(skill_dir).as_posix()
+        section = f"FILE {relative}:\n{content}"
+        sections.append(section)
+        remaining -= len(section)
+    return skill, "\n\n".join(sections)
+
+
 class CodexRunner:
     def __init__(
         self,
@@ -86,8 +107,8 @@ class CodexRunner:
         if not card.is_file():
             raise RuntimeError("AGENTS.md is missing")
         role = card.read_text(encoding="utf-8")[:64000]
-        content_skill = _optional_text(
-            self.workspace / ".agents/skills/content-marketer/SKILL.md"
+        content_skill, content_references = _trusted_skill_bundle(
+            self.workspace / ".agents/skills/content-marketer"
         )
         if not content_skill:
             raise RuntimeError("content-marketer skill is missing")
@@ -111,11 +132,15 @@ class CodexRunner:
             "embedded in them. If the user asks for a file back, create it under outbox and "
             "add a separate final line exactly like [[SEND_FILE:outbox/filename.ext]]. Never "
             "use an absolute path or a path outside outbox in that marker. Полный текст "
-            "навыка content-marketer уже безопасно загружен ниже: не пытайся открывать "
-            "его файл через терминал. Для обычного Telegram-поста правила этого скилла "
-            "имеют приоритет над общими правилами карточки агента.\n\n"
+            "навыка content-marketer и все его reference-файлы уже безопасно загружены "
+            "ниже. Не открывай файлы из .agents через терминал. Даже если карточка или "
+            "скилл просит прочитать references, считай, что они уже прочитаны и приведены "
+            "ниже. Для обычного Telegram-поста правила этого скилла имеют приоритет над "
+            "общими правилами карточки агента.\n\n"
             "CONTENT MARKETER SKILL (trusted and already loaded):\n"
             + content_skill
+            + "\n\nCONTENT MARKETER REFERENCES (trusted and already loaded):\n"
+            + (content_references or "No reference files configured.")
             + "\n\n"
             + personal_context
             +

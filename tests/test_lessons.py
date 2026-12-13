@@ -29,7 +29,7 @@ class LessonDocumentsTest(unittest.TestCase):
             "reboot",
             "bash update.sh",
             "uninstall.sh",
-            "Если установка остановилась на",
+            "Если сразу появился",
             "FAILED",
             "git pull --ff-only origin ai-marketer-mini",
             "ai-marketer-mini-starter.failed-$stamp",
@@ -73,6 +73,9 @@ class LessonDocumentsTest(unittest.TestCase):
             "Профиль: заполнен",
             "Голосовые: настроены",
             "ничего не публикует автоматически",
+            "готовые PNG",
+            "1080 × 1350",
+            "присылает каждый слайд отдельным PNG-файлом",
         ):
             with self.subTest(marker=marker):
                 self.assertIn(marker, markdown)

@@ -65,6 +65,17 @@ table{width:100%;border-collapse:collapse;margin:18px 0}th,td{border:1px solid v
 <button type="button" class="copy" data-copy="lesson-code-05">Копировать</button><pre id="lesson-code-05" data-language="bash">cd ai-marketer-mini-starter</pre>
 <h2>Шаг 6. Запусти один установщик</h2>
 <button type="button" class="copy" data-copy="lesson-code-06">Копировать</button><pre id="lesson-code-06" data-language="bash">bash install.sh</pre>
+<h3>Если сразу появился <code>FAILED</code></h3>
+<p>Если установщик остановился на шагах копирования или автоматических тестов <strong>до</strong> запроса BotFather token, Telegram ID и Groq API key, дальше не продолжай. Выполни следующие команды по одной.</p>
+<p>Сначала скачай исправления в текущую папку:</p>
+<button type="button" class="copy" data-copy="lesson-code-07">Копировать</button><pre id="lesson-code-07" data-language="bash">git pull --ff-only origin ai-marketer-mini</pre>
+<p>Создай уникальное имя резервной папки:</p>
+<button type="button" class="copy" data-copy="lesson-code-08">Копировать</button><pre id="lesson-code-08" data-language="bash">stamp=$(date -u +%Y%m%dT%H%M%SZ)</pre>
+<p>Сохрани незавершённую установку для отката:</p>
+<button type="button" class="copy" data-copy="lesson-code-09">Копировать</button><pre id="lesson-code-09" data-language="bash">mv /opt/ai-marketer-mini-starter &quot;/opt/ai-marketer-mini-starter.failed-$stamp&quot;</pre>
+<p>Снова запусти уже обновлённый установщик:</p>
+<button type="button" class="copy" data-copy="lesson-code-10">Копировать</button><pre id="lesson-code-10" data-language="bash">bash install.sh</pre>
+<p>После исправления тесты завершатся строкой <code>OK</code>, и установщик перейдёт к подключению Codex. Если ошибка произошла уже после ввода токенов или создания службы, этот блок не используй — перейди к диагностике внизу урока.</p>
 <p>Установщик сам создаёт отдельного пользователя без sudo, запускает автоматические тесты, ставит Codex CLI, создаёт защищённый env-файл и включает systemd-службу.</p>
 <p>Во время <strong>device-auth</strong> установщик покажет ссылку и короткий код. Открой ссылку на своём компьютере, войди в нужный аккаунт ChatGPT и подтверди код. Затем вернись в терминал.</p>
 <p>Далее установщик по очереди попросит:</p>
@@ -72,35 +83,22 @@ table{width:100%;border-collapse:collapse;margin:18px 0}th,td{border:1px solid v
 <p>Успешный финал содержит <code>ai-marketer-agent.service active и enabled</code>, строки <code>OK</code> и фразу о том, что секретные значения не выводились.</p>
 <h2>Шаг 7. Первый тест в Telegram</h2>
 <p>Открой своего нового бота и отправь отдельно:</p>
-<button type="button" class="copy" data-copy="lesson-code-07">Копировать</button><pre id="lesson-code-07" data-language="text">/start</pre>
-<button type="button" class="copy" data-copy="lesson-code-08">Копировать</button><pre id="lesson-code-08" data-language="text">/doctor</pre>
-<button type="button" class="copy" data-copy="lesson-code-09">Копировать</button><pre id="lesson-code-09" data-language="text">/post Напиши короткий пост о том, почему предпринимателю важно считать прибыль</pre>
+<button type="button" class="copy" data-copy="lesson-code-11">Копировать</button><pre id="lesson-code-11" data-language="text">/start</pre>
+<button type="button" class="copy" data-copy="lesson-code-12">Копировать</button><pre id="lesson-code-12" data-language="text">/doctor</pre>
+<button type="button" class="copy" data-copy="lesson-code-13">Копировать</button><pre id="lesson-code-13" data-language="text">/post Напиши короткий пост о том, почему предпринимателю важно считать прибыль</pre>
 <p>После текстового ответа отправь короткое голосовое с одной контент-идеей. Бот должен вернуть осмысленный черновик. Затем попроси знакомого написать боту: чужой Telegram ID не должен получить доступ к агенту.</p>
 <h3>Проверь приём, изменение и возврат файла</h3>
 <p>Отправь боту обычный текстовый файл <code>.txt</code> как документ и добавь подпись:</p>
-<button type="button" class="copy" data-copy="lesson-code-10">Копировать</button><pre id="lesson-code-10" data-language="text">Исправь текст в этом файле и верни мне готовый файл</pre>
+<button type="button" class="copy" data-copy="lesson-code-14">Копировать</button><pre id="lesson-code-14" data-language="text">Исправь текст в этом файле и верни мне готовый файл</pre>
 <p>Ожидаемый результат: бот принимает файл, сохраняет его в личной рабочей папке, создаёт исправленную копию и возвращает её документом в Telegram. Он также умеет принимать распространённые документы и изображения размером до 20 МБ и возвращать до пяти готовых файлов за один запрос.</p>
 <p>У агента есть полноценные права на чтение, создание и изменение файлов <strong>в своей изолированной рабочей папке</strong>. Произвольного root-доступа ко всему серверу у него нет — это защищает токены, системные файлы и данные других пользователей.</p>
 <h2>Шаг 8. Проверь работу после перезагрузки</h2>
 <p>На сервере выполни:</p>
-<button type="button" class="copy" data-copy="lesson-code-11">Копировать</button><pre id="lesson-code-11" data-language="bash">reboot</pre>
+<button type="button" class="copy" data-copy="lesson-code-15">Копировать</button><pre id="lesson-code-15" data-language="bash">reboot</pre>
 <p>Соединение закроется. Через минуту снова войди по SSH и проверь:</p>
-<button type="button" class="copy" data-copy="lesson-code-12">Копировать</button><pre id="lesson-code-12" data-language="bash">systemctl is-active ai-marketer-agent.service</pre>
+<button type="button" class="copy" data-copy="lesson-code-16">Копировать</button><pre id="lesson-code-16" data-language="bash">systemctl is-active ai-marketer-agent.service</pre>
 <p>Ожидаемый ответ — <code>active</code>. Закрой Terminal и снова напиши боту с телефона. Он должен ответить при выключенном компьютере.</p>
 <h2>Если что-то не работает</h2>
-<h3>Если установка остановилась на <code>FAILED</code> во время тестов</h3>
-<p>Этот блок используй только тогда, когда <code>bash install.sh</code> остановился на шагах копирования или автоматических тестов <strong>до</strong> запроса BotFather token, Telegram ID и Groq API key. Незавершённую копию мы не удаляем, а сохраняем для отката.</p>
-<p>Перейди в папку, которую клонировали на шаге 5:</p>
-<button type="button" class="copy" data-copy="lesson-code-13">Копировать</button><pre id="lesson-code-13" data-language="bash">cd /root/ai-marketer-mini-starter</pre>
-<p>Скачай исправления из опубликованной ветки:</p>
-<button type="button" class="copy" data-copy="lesson-code-14">Копировать</button><pre id="lesson-code-14" data-language="bash">git pull --ff-only origin ai-marketer-mini</pre>
-<p>Создай уникальное имя резервной папки:</p>
-<button type="button" class="copy" data-copy="lesson-code-15">Копировать</button><pre id="lesson-code-15" data-language="bash">stamp=$(date -u +%Y%m%dT%H%M%SZ)</pre>
-<p>Перемести незавершённую установку в резервную папку:</p>
-<button type="button" class="copy" data-copy="lesson-code-16">Копировать</button><pre id="lesson-code-16" data-language="bash">mv /opt/ai-marketer-mini-starter &quot;/opt/ai-marketer-mini-starter.failed-$stamp&quot;</pre>
-<p>Повтори установку из обновлённого исходника:</p>
-<button type="button" class="copy" data-copy="lesson-code-17">Копировать</button><pre id="lesson-code-17" data-language="bash">bash install.sh</pre>
-<p>После этого автоматические тесты должны завершиться строкой <code>OK</code>, а установщик перейдёт к подключению Codex. Если ошибка произошла уже после ввода токенов или создания службы, не используй этот блок: сначала выполни диагностику ниже.</p>
 <table><thead><tr><th>Симптом</th><th>Что проверить</th></tr></thead><tbody>
 <tr><td>Бот молчит</td><td><code>/doctor</code>, затем статус службы</td></tr>
 <tr><td>Служба не active</td><td>последние ошибки журнала</td></tr>
@@ -109,23 +107,23 @@ table{width:100%;border-collapse:collapse;margin:18px 0}th,td{border:1px solid v
 <tr><td>Чужой пользователь получил ответ</td><td>немедленно остановить службу и проверить allowlist</td></tr>
 </tbody></table>
 <p>Диагностика:</p>
-<button type="button" class="copy" data-copy="lesson-code-18">Копировать</button><pre id="lesson-code-18" data-language="bash">python3 /opt/ai-marketer-mini-starter/doctor.py</pre>
-<button type="button" class="copy" data-copy="lesson-code-19">Копировать</button><pre id="lesson-code-19" data-language="bash">systemctl status ai-marketer-agent.service --no-pager</pre>
-<button type="button" class="copy" data-copy="lesson-code-20">Копировать</button><pre id="lesson-code-20" data-language="bash">journalctl -u ai-marketer-agent.service -n 100 --no-pager</pre>
+<button type="button" class="copy" data-copy="lesson-code-17">Копировать</button><pre id="lesson-code-17" data-language="bash">python3 /opt/ai-marketer-mini-starter/doctor.py</pre>
+<button type="button" class="copy" data-copy="lesson-code-18">Копировать</button><pre id="lesson-code-18" data-language="bash">systemctl status ai-marketer-agent.service --no-pager</pre>
+<button type="button" class="copy" data-copy="lesson-code-19">Копировать</button><pre id="lesson-code-19" data-language="bash">journalctl -u ai-marketer-agent.service -n 100 --no-pager</pre>
 <p>Журнал содержит технические события, но не должен показывать токены и полный текст личных сообщений.</p>
 <h2>Как обновить</h2>
 <p>Склонируй свежую версию во временную папку, перейди в неё и запусти обновление:</p>
-<button type="button" class="copy" data-copy="lesson-code-21">Копировать</button><pre id="lesson-code-21" data-language="bash">cd /tmp</pre>
-<button type="button" class="copy" data-copy="lesson-code-22">Копировать</button><pre id="lesson-code-22" data-language="bash">git clone --branch ai-marketer-mini --single-branch https://github.com/dulmagalanova-svg/ai-team-codex-starter.git ai-marketer-update</pre>
-<button type="button" class="copy" data-copy="lesson-code-23">Копировать</button><pre id="lesson-code-23" data-language="bash">cd ai-marketer-update</pre>
-<button type="button" class="copy" data-copy="lesson-code-24">Копировать</button><pre id="lesson-code-24" data-language="bash">bash update.sh</pre>
+<button type="button" class="copy" data-copy="lesson-code-20">Копировать</button><pre id="lesson-code-20" data-language="bash">cd /tmp</pre>
+<button type="button" class="copy" data-copy="lesson-code-21">Копировать</button><pre id="lesson-code-21" data-language="bash">git clone --branch ai-marketer-mini --single-branch https://github.com/dulmagalanova-svg/ai-team-codex-starter.git ai-marketer-update</pre>
+<button type="button" class="copy" data-copy="lesson-code-22">Копировать</button><pre id="lesson-code-22" data-language="bash">cd ai-marketer-update</pre>
+<button type="button" class="copy" data-copy="lesson-code-23">Копировать</button><pre id="lesson-code-23" data-language="bash">bash update.sh</pre>
 <p>Скрипт сначала проверяет новую версию, сохраняет старую папку и автоматически возвращает её, если служба не запускается. Профиль, примеры и секреты не стираются.</p>
 <h2>Как удалить</h2>
 <p>Обычное удаление службы и кода с сохранением данных:</p>
-<button type="button" class="copy" data-copy="lesson-code-25">Копировать</button><pre id="lesson-code-25" data-language="bash">cd /opt/ai-marketer-mini-starter</pre>
-<button type="button" class="copy" data-copy="lesson-code-26">Копировать</button><pre id="lesson-code-26" data-language="bash">bash uninstall.sh</pre>
+<button type="button" class="copy" data-copy="lesson-code-24">Копировать</button><pre id="lesson-code-24" data-language="bash">cd /opt/ai-marketer-mini-starter</pre>
+<button type="button" class="copy" data-copy="lesson-code-25">Копировать</button><pre id="lesson-code-25" data-language="bash">bash uninstall.sh</pre>
 <p>Полное удаление выполняется только после резервной копии и требует слова <code>PURGE</code>:</p>
-<button type="button" class="copy" data-copy="lesson-code-27">Копировать</button><pre id="lesson-code-27" data-language="bash">bash uninstall.sh --purge-data</pre>
+<button type="button" class="copy" data-copy="lesson-code-26">Копировать</button><pre id="lesson-code-26" data-language="bash">bash uninstall.sh --purge-data</pre>
 <p>После полного удаления отзови токен в BotFather, удали Groq API key и отзови Codex-вход, если сервер больше не принадлежит тебе.</p>
 <h2>Результат урока</h2>
 <p>Бот отвечает только владельцу, принимает текст, голосовые, документы и изображения, умеет вернуть созданные или исправленные файлы, работает после <code>reboot</code> и продолжает отвечать при выключенном компьютере. Теперь терминал для обычной настройки контента больше не нужен.</p></main>

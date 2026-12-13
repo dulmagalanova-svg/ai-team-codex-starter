@@ -15,6 +15,10 @@ die() {
 [[ -d "$APP_DIR/src" ]] || die "действующая установка не найдена"
 [[ -f "$CONFIG_FILE" ]] || die "защищённая конфигурация не найдена"
 
+echo "Проверяю пакеты для PNG-каруселей"
+apt-get update
+DEBIAN_FRONTEND=noninteractive apt-get install -y fonts-dejavu-core python3-pil
+
 stamp=$(date -u +%Y%m%dT%H%M%SZ)
 stage_root=$(mktemp -d /opt/ai-marketer-update.XXXXXX)
 stage_app="$stage_root/app"

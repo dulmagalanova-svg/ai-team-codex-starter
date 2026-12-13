@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI-маркетолог 24/7 · Урок 1</title><style>
+:root{--ink:#171713;--gold:#f4c430;--paper:#fffdf7;--line:#e7dfc7;--muted:#6d685b}
+*{box-sizing:border-box}body{margin:0;background:#f3f0e8;color:var(--ink);font:18px/1.58 Inter,Arial,sans-serif}
+main{max-width:980px;margin:auto;background:#fff;min-height:100vh;padding:44px 58px 80px}.hero{background:#151511;color:#fff;border-radius:22px;padding:34px;margin-bottom:32px}
+.kick{color:var(--gold);font-weight:800;text-transform:uppercase;letter-spacing:.08em;font-size:14px}h1{font-size:42px;line-height:1.08;margin:10px 0 16px}h2{font-size:29px;margin:42px 0 14px}h3{font-size:22px}
+p,li{max-width:78ch}code{background:#f1eee3;padding:2px 6px;border-radius:6px}pre{clear:both;background:#151511;color:#fff;border-radius:14px;padding:20px;white-space:pre-wrap;overflow:auto;font:15px/1.55 ui-monospace,SFMono-Regular,Consolas,monospace}
+.copy{display:block;margin:10px 0 6px auto;border:0;border-radius:9px;background:var(--gold);padding:8px 13px;font-weight:800;cursor:pointer}.copy.done{background:#dff4e5;color:#166534}
+table{width:100%;border-collapse:collapse;margin:18px 0}th,td{border:1px solid var(--line);padding:13px;text-align:left;vertical-align:top}th{background:#171713;color:#fff}a{color:#705400;font-weight:700;overflow-wrap:anywhere}
+@media(max-width:720px){main{padding:20px 16px 50px}.hero{padding:24px}h1{font-size:33px}table{font-size:15px}}
+</style></head><body><main><section class="hero"><div class="kick">AI-маркетолог 24/7 · Урок 1</div><h1>Урок 1. Запускаем AI-маркетолога в Telegram 24/7</h1><p>Пошаговый конспект для записи экрана и самостоятельного прохождения.</p></section><h1>Урок 1. Запускаем AI-маркетолога в Telegram 24/7</h1>
+<p>В этом уроке мы с нуля установим личного AI-маркетолога на удалённый сервер. К концу урока вы сможете написать своему Telegram-боту текстом или голосом и получить черновик контента. Бот будет работать круглосуточно, даже когда ваш компьютер выключен. Писать и редактировать код не нужно.</p>
+<h2>Что будет готово после урока</h2>
+<ol><li>Отдельный Telegram-бот для работы с контентом.</li><li>Агент на Ubuntu-сервере, который работает 24/7.</li><li>Доступ только по вашему числовому Telegram ID.</li><li>Текстовые команды и распознавание голосовых сообщений.</li><li>Автозапуск после перезагрузки сервера.</li><li>Проверенная команда диагностики, обновления и удаления.</li></ol>
+<h2>Что мы собираем</h2>
+<p><code>Telegram → личный бот → Ubuntu VPS → Codex → черновик ответа</code></p>
+<p>Telegram принимает сообщение. VPS круглосуточно держит агента включённым. Codex готовит контент. Groq переводит голосовые в текст. Бот ничего не публикует автоматически и отвечает только разрешённому Telegram ID.</p>
+<h2>Что подготовить и сколько это стоит</h2>
+<p>Цены проверены <strong>12 декабря 2026 года</strong> и позднее могут измениться.</p>
+<p>Перед началом подготовьте:</p>
+<ol><li>Telegram на телефоне и доступ к официальному <code>@BotFather</code>.</li><li>Российскую банковскую карту или приложение банка с оплатой по СБП.</li><li>Аккаунт ChatGPT, в котором доступен Codex.</li><li>Менеджер паролей или другое закрытое место для токена и паролей.</li><li>Компьютер с Terminal на Mac или PowerShell на Windows.</li></ol>
+<h3>Обязательные и дополнительные расходы</h3>
+<ol><li><strong>Telegram-бот — бесплатно.</strong> BotFather не берёт отдельную плату за создание</li></ol>
+<p>обычного бота.</p>
+<ol><li><strong>VPS — обязательный расход.</strong> Для этого стартера берите Ubuntu 24.04 LTS,</li></ol>
+<p>минимум 2 ГБ RAM и 20 ГБ диска. Конфигурацию на 1 ГБ не выбирайте: для установки и работы Codex этого запаса мало.</p>
+<ol><li><strong>ChatGPT/Codex — нужен рабочий лимит Codex.</strong> Codex входит в планы ChatGPT,</li></ol>
+<p>но лимиты различаются. Для стабильной работы рекомендуем ChatGPT Plus — официальная цена на дату проверки составляет $20 в месяц. Отдельный OpenAI API key и отдельный API-баланс этому стартеру не нужны.</p>
+<ol><li><strong>Groq для голосовых — расход по использованию.</strong> Whisper Large V3 Turbo стоит</li></ol>
+<p>$0.04 за один час обработанного аудио. Например, 100 голосовых по 30 секунд — это 50 минут, то есть около $0.03. Текстовые сообщения работают и без Groq.</p>
+<h3>Какой сервер выбрать</h3>
+<p><strong>Timeweb Cloud — основной вариант для урока.</strong> Выбираем европейскую локацию <strong>Нидерланды, Амстердам</strong>. Подходящий тариф <code>NL-30</code>: 1 процессорное ядро, 2 ГБ RAM и 30 ГБ NVMe — <strong>909 ₽ в месяц</strong> при оплате за 12 месяцев. При помесячной оплате цена в панели будет выше. Нидерланды входят в официальный список стран, где поддерживается доступ к OpenAI. Timeweb принимает российские банковские карты и СБП, поэтому этот вариант проще для новичка из России.</p>
+<p><strong>VDSina — более дешёвый запасной вариант.</strong> Тариф 1 CPU, 2 ГБ RAM и 40 ГБ диска стоит <strong>$0.50 в день</strong>, то есть <strong>$15 за 30 дней</strong>. Но в официальной справке VDSina указано, что пополнение российской картой доступно от $50. Поэтому ради одного учебного сервера основной вариант Timeweb удобнее: сумма входа меньше и оплата российской картой подтверждена.</p>
+<p>Если у вас уже есть подходящий план ChatGPT, обязательный новый расход в этом уроке — только VPS. Перед оплатой всегда перепроверьте цену в корзине: тарифы и курс валют могут измениться.</p>
+<p>Официальные страницы:</p>
+<ul><li><a href="https://timeweb.cloud/services/vds-vps" target="_blank" rel="noopener">https://timeweb.cloud/services/vds-vps</a></li><li><a href="https://timeweb.cloud/services/vds-vps?location=nl" target="_blank" rel="noopener">https://timeweb.cloud/services/vds-vps?location=nl</a></li><li><a href="https://timeweb.cloud/docs/service-payments/payment-methods" target="_blank" rel="noopener">https://timeweb.cloud/docs/service-payments/payment-methods</a></li><li><a href="https://www.vdsina.com/ru/pricing/standard" target="_blank" rel="noopener">https://www.vdsina.com/ru/pricing/standard</a></li><li><a href="https://www.vdsina.com/ru/qa/q/popolnenie-scheta" target="_blank" rel="noopener">https://www.vdsina.com/ru/qa/q/popolnenie-scheta</a></li><li><a href="https://openai.com/codex/" target="_blank" rel="noopener">https://openai.com/codex/</a></li><li><a href="https://help.openai.com/en/articles/7947663-chatgpt-and-openai-api-supported-countries-and-territories" target="_blank" rel="noopener">https://help.openai.com/en/articles/7947663-chatgpt-and-openai-api-supported-countries-and-territories</a></li><li><a href="https://console.groq.com/docs/speech-to-text" target="_blank" rel="noopener">https://console.groq.com/docs/speech-to-text</a></li></ul>
+<h2>Шаг 1. Создай бота в BotFather</h2>
+<ol><li>Открой в Telegram проверенного бота <strong>@BotFather</strong>.</li><li>Отправь <code>/newbot</code>.</li><li>Напиши отображаемое имя, например <code>Мой AI-маркетолог</code>.</li><li>Придумай уникальный username, заканчивающийся на <code>bot</code>.</li><li>Скопируй выданный токен в менеджер паролей.</li></ol>
+<p>Токен нельзя отправлять в Telegram-чат, поддержку, урок или скриншот. Если он попал в кадр, перевыпусти его через BotFather.</p>
+<h2>Шаг 2. Узнай свой Telegram ID</h2>
+<p>Открой <code>@userinfobot</code>, нажми Start и запиши числовой <code>Id</code>. Нужен именно номер, не username с символом <code>@</code>. В базовой версии указываем один ID владельца.</p>
+<h2>Шаг 3. Арендуй VPS</h2>
+<p>В уроке показываем <strong>Timeweb Cloud</strong>:</p>
+<ol><li>Открой <code><a href="https://timeweb.cloud/services/vds-vps" target="_blank" rel="noopener">https://timeweb.cloud/services/vds-vps</a></code> и создай аккаунт.</li><li>В панели нажми <strong>Создать → Облачный сервер</strong>.</li><li>Выбери регион <strong>Нидерланды</strong>. Сервер будет расположен в Амстердаме.</li><li>Выбери тариф <code>NL-30</code>: 1 CPU, 2 ГБ RAM и 30 ГБ NVMe. Более дорогой <code>NL-40</code></li></ol>
+<p>для этого стартера не требуется.</p>
+<ol><li>В качестве операционной системы выбери <strong>Ubuntu 24.04 LTS</strong> без панели</li></ol>
+<p>управления и без дополнительного программного обеспечения.</p>
+<ol><li>Оставь публичный IPv4 включённым.</li><li>Задай понятное имя сервера, например <code>ai-marketer</code>.</li><li>Оплати сервер российской банковской картой или через СБП.</li></ol>
+<p>Перед подтверждением заказа ещё раз сверь параметры:</p>
+<ul><li>Ubuntu 24.04 LTS;</li><li>2 ГБ RAM или больше;</li><li>20 ГБ NVMe или больше;</li><li>публичный IPv4;</li><li>вход по root-паролю или SSH-ключу.</li></ul>
+<p>После создания открой карточку сервера и сохрани в менеджер паролей:</p>
+<ul><li>публичный IP-адрес;</li><li>имя пользователя <code>root</code>;</li><li>временный root-пароль, если провайдер его выдал.</li></ul>
+<p>Пароль root не показывай в записи, не отправляй сообщением и не сохраняй на скриншоте.</p>
+<h2>Шаг 4. Войди на сервер</h2>
+<p>На Mac открой Terminal, на Windows — PowerShell. Замени <code>ВАШ_IP</code> на адрес VPS:</p>
+<button type="button" class="copy" data-copy="lesson-code-01">Копировать</button><pre id="lesson-code-01" data-language="bash">ssh root@ВАШ_IP</pre>
+<p>При первом входе напиши <code>yes</code>, затем введи пароль. Символы пароля на экране не появляются — это нормально. После входа строка начинается примерно с <code>root@...</code>. Все следующие команды до выхода вводятся уже внутри Ubuntu-сервера.</p>
+<h2>Шаг 5. Склонируй готовый стартер</h2>
+<p>Сначала установи Git:</p>
+<button type="button" class="copy" data-copy="lesson-code-02">Копировать</button><pre id="lesson-code-02" data-language="bash">apt-get update</pre>
+<button type="button" class="copy" data-copy="lesson-code-03">Копировать</button><pre id="lesson-code-03" data-language="bash">apt-get install -y git</pre>
+<p>Клонируй готовый публичный стартер. Ссылка уже вставлена в команду — ничего искать и заменять не нужно:</p>
+<button type="button" class="copy" data-copy="lesson-code-04">Копировать</button><pre id="lesson-code-04" data-language="bash">git clone --branch ai-marketer-mini --single-branch https://github.com/dulmagalanova-svg/ai-team-codex-starter.git ai-marketer-mini-starter</pre>
+<button type="button" class="copy" data-copy="lesson-code-05">Копировать</button><pre id="lesson-code-05" data-language="bash">cd ai-marketer-mini-starter</pre>
+<h2>Шаг 6. Запусти один установщик</h2>
+<button type="button" class="copy" data-copy="lesson-code-06">Копировать</button><pre id="lesson-code-06" data-language="bash">bash install.sh</pre>
+<h3>Если сразу появился <code>FAILED</code></h3>
+<p>Если установщик остановился на шагах копирования или автоматических тестов <strong>до</strong> запроса BotFather token, Telegram ID и Groq API key, дальше не продолжай. Выполни следующие команды по одной.</p>
+<p>Сначала скачай исправления в текущую папку:</p>
+<button type="button" class="copy" data-copy="lesson-code-07">Копировать</button><pre id="lesson-code-07" data-language="bash">git pull --ff-only origin ai-marketer-mini</pre>
+<p>Создай уникальное имя резервной папки:</p>
+<button type="button" class="copy" data-copy="lesson-code-08">Копировать</button><pre id="lesson-code-08" data-language="bash">stamp=$(date -u +%Y%m%dT%H%M%SZ)</pre>
+<p>Сохрани незавершённую установку для отката:</p>
+<button type="button" class="copy" data-copy="lesson-code-09">Копировать</button><pre id="lesson-code-09" data-language="bash">mv /opt/ai-marketer-mini-starter &quot;/opt/ai-marketer-mini-starter.failed-$stamp&quot;</pre>
+<p>Снова запусти уже обновлённый установщик:</p>
+<button type="button" class="copy" data-copy="lesson-code-10">Копировать</button><pre id="lesson-code-10" data-language="bash">bash install.sh</pre>
+<p>После исправления тесты завершатся строкой <code>OK</code>, и установщик перейдёт к подключению Codex. Если ошибка произошла уже после ввода токенов или создания службы, этот блок не используй — перейди к диагностике внизу урока.</p>
+<p>Установщик сам создаёт отдельного пользователя без sudo, запускает автоматические тесты, ставит Codex CLI, создаёт защищённый env-файл и включает systemd-службу.</p>
+<p>Во время <strong>device-auth</strong> установщик покажет ссылку и короткий код. Открой ссылку на своём компьютере, войди в нужный аккаунт ChatGPT и подтверди код. Затем вернись в терминал.</p>
+<p>Далее установщик по очереди попросит:</p>
+<ol><li>токен BotFather — ввод скрыт;</li><li>числовой Telegram ID — он будет виден;</li><li>Groq API key — ввод скрыт.</li></ol>
+<p>Успешный финал содержит <code>ai-marketer-agent.service active и enabled</code>, строки <code>OK</code> и фразу о том, что секретные значения не выводились.</p>
+<h2>Шаг 7. Первый тест в Telegram</h2>
+<p>Открой своего нового бота и отправь отдельно:</p>
+<button type="button" class="copy" data-copy="lesson-code-11">Копировать</button><pre id="lesson-code-11" data-language="text">/start</pre>
+<button type="button" class="copy" data-copy="lesson-code-12">Копировать</button><pre id="lesson-code-12" data-language="text">/doctor</pre>
+<button type="button" class="copy" data-copy="lesson-code-13">Копировать</button><pre id="lesson-code-13" data-language="text">/post Напиши короткий пост о том, почему предпринимателю важно считать прибыль</pre>
+<p>После текстового ответа отправь короткое голосовое с одной контент-идеей. Бот должен вернуть осмысленный черновик. Затем попроси знакомого написать боту: чужой Telegram ID не должен получить доступ к агенту.</p>
+<h3>Проверь приём, изменение и возврат файла</h3>
+<p>Отправь боту обычный текстовый файл <code>.txt</code> как документ и добавь подпись:</p>
+<button type="button" class="copy" data-copy="lesson-code-14">Копировать</button><pre id="lesson-code-14" data-language="text">Исправь текст в этом файле и верни мне готовый файл</pre>
+<p>Ожидаемый результат: бот принимает файл, сохраняет его в личной рабочей папке, создаёт исправленную копию и возвращает её документом в Telegram. Он также умеет принимать распространённые документы и изображения размером до 20 МБ и возвращать до пяти готовых файлов за один запрос.</p>
+<p>У агента есть полноценные права на чтение, создание и изменение файлов <strong>в своей изолированной рабочей папке</strong>. Произвольного root-доступа ко всему серверу у него нет — это защищает токены, системные файлы и данные других пользователей.</p>
+<h2>Шаг 8. Проверь работу после перезагрузки</h2>
+<p>На сервере выполни:</p>
+<button type="button" class="copy" data-copy="lesson-code-15">Копировать</button><pre id="lesson-code-15" data-language="bash">reboot</pre>
+<p>Соединение закроется. Через минуту снова войди по SSH и проверь:</p>
+<button type="button" class="copy" data-copy="lesson-code-16">Копировать</button><pre id="lesson-code-16" data-language="bash">systemctl is-active ai-marketer-agent.service</pre>
+<p>Ожидаемый ответ — <code>active</code>. Закрой Terminal и снова напиши боту с телефона. Он должен ответить при выключенном компьютере.</p>
+<h2>Если что-то не работает</h2>
+<table><thead><tr><th>Симптом</th><th>Что проверить</th></tr></thead><tbody>
+<tr><td>Бот молчит</td><td><code>/doctor</code>, затем статус службы</td></tr>
+<tr><td>Служба не active</td><td>последние ошибки журнала</td></tr>
+<tr><td>Голосовое не распознано</td><td>Groq key и строку <code>Groq настроен</code> в doctor</td></tr>
+<tr><td>Ответ <code>Conflict</code></td><td>другой процесс уже использует тот же BotFather token</td></tr>
+<tr><td>Чужой пользователь получил ответ</td><td>немедленно остановить службу и проверить allowlist</td></tr>
+</tbody></table>
+<p>Диагностика:</p>
+<button type="button" class="copy" data-copy="lesson-code-17">Копировать</button><pre id="lesson-code-17" data-language="bash">python3 /opt/ai-marketer-mini-starter/doctor.py</pre>
+<button type="button" class="copy" data-copy="lesson-code-18">Копировать</button><pre id="lesson-code-18" data-language="bash">systemctl status ai-marketer-agent.service --no-pager</pre>
+<button type="button" class="copy" data-copy="lesson-code-19">Копировать</button><pre id="lesson-code-19" data-language="bash">journalctl -u ai-marketer-agent.service -n 100 --no-pager</pre>
+<p>Журнал содержит технические события, но не должен показывать токены и полный текст личных сообщений.</p>
+<h2>Как обновить</h2>
+<p>Склонируй свежую версию во временную папку, перейди в неё и запусти обновление:</p>
+<button type="button" class="copy" data-copy="lesson-code-20">Копировать</button><pre id="lesson-code-20" data-language="bash">cd /tmp</pre>
+<button type="button" class="copy" data-copy="lesson-code-21">Копировать</button><pre id="lesson-code-21" data-language="bash">git clone --branch ai-marketer-mini --single-branch https://github.com/dulmagalanova-svg/ai-team-codex-starter.git ai-marketer-update</pre>
+<button type="button" class="copy" data-copy="lesson-code-22">Копировать</button><pre id="lesson-code-22" data-language="bash">cd ai-marketer-update</pre>
+<button type="button" class="copy" data-copy="lesson-code-23">Копировать</button><pre id="lesson-code-23" data-language="bash">bash update.sh</pre>
+<p>Скрипт сначала проверяет новую версию, сохраняет старую папку и автоматически возвращает её, если служба не запускается. Профиль, примеры и секреты не стираются.</p>
+<h2>Как удалить</h2>
+<p>Обычное удаление службы и кода с сохранением данных:</p>
+<button type="button" class="copy" data-copy="lesson-code-24">Копировать</button><pre id="lesson-code-24" data-language="bash">cd /opt/ai-marketer-mini-starter</pre>
+<button type="button" class="copy" data-copy="lesson-code-25">Копировать</button><pre id="lesson-code-25" data-language="bash">bash uninstall.sh</pre>
+<p>Полное удаление выполняется только после резервной копии и требует слова <code>PURGE</code>:</p>
+<button type="button" class="copy" data-copy="lesson-code-26">Копировать</button><pre id="lesson-code-26" data-language="bash">bash uninstall.sh --purge-data</pre>
+<p>После полного удаления отзови токен в BotFather, удали Groq API key и отзови Codex-вход, если сервер больше не принадлежит тебе.</p>
+<h2>Результат урока</h2>
+<p>Бот отвечает только владельцу, принимает текст, голосовые, документы и изображения, умеет вернуть созданные или исправленные файлы, работает после <code>reboot</code> и продолжает отвечать при выключенном компьютере. Теперь терминал для обычной настройки контента больше не нужен.</p></main>
+<script>(function(){async function copyText(text){if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(text);return}const field=document.createElement('textarea');field.value=text;field.setAttribute('readonly','');field.style.position='fixed';field.style.opacity='0';document.body.appendChild(field);field.select();const ok=document.execCommand('copy');field.remove();if(!ok)throw new Error('copy failed')}document.querySelectorAll('button.copy[data-copy]').forEach(function(button){button.addEventListener('click',async function(){const target=document.getElementById(button.dataset.copy);if(!target)return;const original=button.textContent;try{await copyText(target.innerText);button.textContent='Скопировано';button.classList.add('done')}catch(error){button.textContent='Скопируй вручную'}setTimeout(function(){button.textContent=original;button.classList.remove('done')},1800)})})})();</script></body></html>
