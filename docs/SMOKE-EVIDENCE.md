@@ -4,7 +4,7 @@
 
 ## Пройдено в среде сборки
 
-- `python3 -m unittest discover -s tests -p 'test_*.py' -v`: 69 тестов, 0 ошибок на финальном прогоне;
+- `python3 -m unittest discover -s tests -p 'test_*.py' -v`: 70 тестов, 0 ошибок на финальном прогоне;
 - Python compileall: PASS;
 - bash syntax для installer/start/update/uninstall/verify: PASS;
 - secret/client-marker scan: PASS;

@@ -78,6 +78,16 @@ class OperationalContractTest(unittest.TestCase):
         self.assertIn('systemctl is-active --quiet "$SERVICE"', updater)
         self.assertNotIn("agent.env", updater.split("cp -a")[-1])
 
+    def test_ci_installs_png_dependencies_before_running_tests(self):
+        workflow = (ROOT / ".github/workflows/ai-marketer-mini-tests.yml").read_text(
+            encoding="utf-8"
+        )
+        install_step = workflow.index("Install PNG dependencies")
+        tests_step = workflow.index("Python tests")
+        self.assertLess(install_step, tests_step)
+        self.assertIn("python3-pil", workflow)
+        self.assertIn("fonts-dejavu-core", workflow)
+
 
 if __name__ == "__main__":
     unittest.main()

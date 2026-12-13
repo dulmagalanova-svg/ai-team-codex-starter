@@ -14,6 +14,8 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
+      - name: Install PNG dependencies
+        run: sudo apt-get update && sudo apt-get install -y fonts-dejavu-core python3-pil
       - name: Python tests
         run: python3 -m unittest discover -s tests -p 'test_*.py' -v
       - name: Python syntax
