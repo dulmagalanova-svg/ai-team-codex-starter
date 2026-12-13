@@ -442,7 +442,7 @@ class MultiUserRuntimeTest(unittest.TestCase):
                 for number in range(1, 8)
             )
             telegram = FakeTelegram([
-                Update(30, 101, "/carousel " + brief, sender_id=101)
+                Update(30, 101, brief, sender_id=101)
             ])
 
             MultiUserRuntime(
