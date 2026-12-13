@@ -30,6 +30,7 @@ from .profile import ProfileError, ProfileStore
 
 
 MAX_INPUT_CHARS = 12_000
+PHOTO_SUFFIXES = {".avif", ".gif", ".heic", ".jpeg", ".jpg", ".png", ".webp"}
 CAROUSEL_PNG_CONTRACT = (
     " После обычного ответа добавь технический блок для создания PNG без Markdown-"
     "ограждения: [[CAROUSEL_PNG_JSON]] затем валидный JSON вида "
@@ -293,6 +294,22 @@ class MultiUserRuntime:
             return self._photo_text(update, context)
         return self._voice_text(update, context)
 
+    @staticmethod
+    def _recent_photo_paths(context: UserContext, limit: int = 10) -> list[str]:
+        inbox = context.workspace / "inbox"
+        candidates = [
+            path
+            for path in inbox.iterdir()
+            if not path.is_symlink()
+            and path.is_file()
+            and path.suffix.lower() in PHOTO_SUFFIXES
+        ]
+        candidates.sort(key=lambda path: path.stat().st_mtime_ns, reverse=True)
+        return [
+            path.relative_to(context.workspace).as_posix()
+            for path in reversed(candidates[:limit])
+        ]
+
     def _send_answer(
         self,
         answer: str,
@@ -518,6 +535,21 @@ class MultiUserRuntime:
                 self._write_offset(update.update_id + 1)
                 processed += 1
                 continue
+            if update.photo_file_id:
+                photo_count = len(self._recent_photo_paths(context, limit=1000))
+                self.telegram.send(
+                    f"Фото принято: {photo_count}. Отправьте остальные снимки, затем "
+                    "попросите собрать карусель.",
+                    chat_id=update.chat_id,
+                )
+                if not (update.text or "").strip():
+                    self.user_store.remember(user_id, "user", text)
+                    self.logger.info(
+                        "event=handled role=%s kind=photo", context.role
+                    )
+                    self._write_offset(update.update_id + 1)
+                    processed += 1
+                    continue
             if len(text) > MAX_INPUT_CHARS:
                 self.telegram.send(
                     f"Сообщение слишком длинное. Сократите его до {MAX_INPUT_CHARS} символов "
@@ -532,6 +564,14 @@ class MultiUserRuntime:
                 text = self._expand_content_command(text)
             elif effective_command:
                 text = CONTENT_COMMANDS[effective_command] + text.strip()
+            if effective_command in {"/carousel", "/pack"}:
+                photo_paths = self._recent_photo_paths(context)
+                if photo_paths:
+                    text += (
+                        "\n\nФотографии пользователя уже сохранены в рабочей папке. "
+                        "Используй их как визуальный материал; пути:\n- "
+                        + "\n- ".join(photo_paths)
+                    )
             if text is None:
                 self.telegram.send(
                     "Добавьте тему или описание контент-задачи.", chat_id=update.chat_id
