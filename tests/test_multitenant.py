@@ -456,6 +456,40 @@ class MultiUserRuntimeTest(unittest.TestCase):
             self.assertEqual(7, len(telegram.sent_documents))
             self.assertTrue(any("текст сохранён" in text.lower() for _chat, text in telegram.sent))
 
+    def test_natural_cover_revision_sends_one_real_png(self):
+        class CoverCodex:
+            def ask(self, text, history):
+                slide = {
+                    "title": "Новый заголовок",
+                    "body": "Текст обложки сохранён полностью.",
+                }
+                return (
+                    "Обложка готова.\n[[CAROUSEL_PNG_JSON]]\n"
+                    + json.dumps({"slides": [slide]}, ensure_ascii=False)
+                    + "\n[[/CAROUSEL_PNG_JSON]]"
+                )
+
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            telegram = FakeTelegram([
+                Update(
+                    31,
+                    101,
+                    "Переделай только обложку и пришли одним PNG-файлом",
+                    sender_id=101,
+                )
+            ])
+
+            MultiUserRuntime(
+                telegram,
+                lambda _workspace: CoverCodex(),
+                self.make_store(root),
+                root / "offset",
+            ).tick()
+
+            self.assertEqual(1, len(telegram.sent_documents))
+            self.assertEqual("Слайд 1/1", telegram.sent_documents[0][2])
+
     def test_invalid_carousel_metadata_never_leaks_into_telegram(self):
         class InvalidCarouselCodex:
             def ask(self, text, history):
