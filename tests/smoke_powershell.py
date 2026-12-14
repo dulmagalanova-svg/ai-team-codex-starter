@@ -14,7 +14,7 @@ def main():
         (root / "tests").mkdir()
         (root / "src").mkdir()
         (root / "src/__init__.py").touch()
-        for name in ("install.ps1", "start.ps1", "src/compat.py"):
+        for name in ("install.ps1", "start.ps1", "src/compat.py", "tests/test_compat.py"):
             shutil.copyfile(source / name, root / name)
         (root / "codex.cmd").write_text("@exit /b 0\n", encoding="ascii")
         (root / "configure.py").write_text(
