@@ -13,6 +13,10 @@ ROOT = Path(__file__).resolve().parent
 
 
 def main() -> None:
+    env = ROOT / ".env"
+    if env.exists() or env.is_symlink():
+        print("Файл .env уже есть. Настройки не изменены. Запустите doctor.py.")
+        return
     name = validate_agent_name(input("Имя агента латиницей (например, mira): ").strip())
     owner = input("Ваш numeric Telegram ID: ").strip()
     if not owner.isdigit() or int(owner) <= 0:
@@ -42,7 +46,6 @@ def main() -> None:
             "",
         ]
     )
-    env = ROOT / ".env"
     temporary = ROOT / ".env.tmp"
     temporary.write_text(content, encoding="utf-8")
     os.chmod(temporary, 0o600)

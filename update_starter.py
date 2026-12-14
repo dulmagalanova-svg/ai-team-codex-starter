@@ -71,8 +71,12 @@ def safe_archive_files(data: bytes) -> dict[Path, bytes]:
             extracted_bytes += info.file_size
             if extracted_bytes > MAX_EXTRACTED_BYTES:
                 raise UpdateError("распакованный архив неожиданно большой")
+            # Apply Windows rules on every host before constructing a native path.
+            if any("\\" in part or ":" in part or part.endswith((" ", "."))
+                   for part in name.parts):
+                raise UpdateError("архив содержит несовместимый с Windows путь")
             relative = Path(*name.parts[1:])
-            if not relative.parts or relative.parts[0] in PROTECTED_ROOTS:
+            if not relative.parts or relative.parts[0].casefold() in PROTECTED_ROOTS:
                 continue
             if relative in files:
                 raise UpdateError("архив содержит повторяющийся путь")

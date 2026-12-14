@@ -37,7 +37,11 @@ class ServerRelocateTest(unittest.TestCase):
                 f"AGENT_ATTACHMENTS_DIR={root / '.state' / 'attachments'}", content
             )
             self.assertNotIn("/Users/student", content)
-            self.assertEqual(0o600, os.stat(env).st_mode & 0o777)
+            mode = os.stat(env).st_mode
+            if os.name == "posix":
+                self.assertEqual(0o600, mode & 0o777)
+            else:
+                self.assertTrue(mode & 0o200)  # Windows supports the read-only flag, not POSIX modes.
             self.assertTrue(os.stat(workspace).st_mode & 0o200)
             self.assertTrue(os.stat(card).st_mode & 0o200)
 

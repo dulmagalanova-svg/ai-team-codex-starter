@@ -50,14 +50,14 @@ class StarterUpdateTest(unittest.TestCase):
             target = self.make_target(Path(directory))
             backup = apply_archive(target, self.valid_archive(), validator=lambda _: None)
 
-            self.assertEqual("NEW = True\n", (target / "src" / "main.py").read_text())
+            self.assertEqual("NEW = True\n", (target / "src" / "main.py").read_text(encoding="utf-8"))
             self.assertTrue((target / "voice_setup.py").is_file())
-            self.assertEqual("TOKEN=secret\n", (target / ".env").read_text())
+            self.assertEqual("TOKEN=secret\n", (target / ".env").read_text(encoding="utf-8"))
             self.assertEqual(
-                "Моя личность", (target / "agent-workspace" / "AGENTS.md").read_text()
+                "Моя личность", (target / "agent-workspace" / "AGENTS.md").read_text(encoding="utf-8")
             )
-            self.assertIn("memory", (target / ".state" / "history.jsonl").read_text())
-            self.assertEqual("OLD = True\n", (backup / "src" / "main.py").read_text())
+            self.assertIn("memory", (target / ".state" / "history.jsonl").read_text(encoding="utf-8"))
+            self.assertEqual("OLD = True\n", (backup / "src" / "main.py").read_text(encoding="utf-8"))
 
     def test_rejects_archive_path_traversal_without_writing(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -73,7 +73,7 @@ class StarterUpdateTest(unittest.TestCase):
             with self.assertRaises(UpdateError):
                 apply_archive(target, output.getvalue(), validator=lambda _: None)
             self.assertFalse((root / "escape").exists())
-            self.assertEqual("OLD = True\n", (target / "src" / "main.py").read_text())
+            self.assertEqual("OLD = True\n", (target / "src" / "main.py").read_text(encoding="utf-8"))
 
     def test_accepts_github_root_directory_entry(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -86,7 +86,7 @@ class StarterUpdateTest(unittest.TestCase):
                 archive.writestr("ai-team-codex-starter-main/voice_setup.py", b"voice\n")
 
             apply_archive(target, output.getvalue(), validator=lambda _: None)
-            self.assertEqual("NEW = True\n", (target / "src" / "main.py").read_text())
+            self.assertEqual("NEW = True\n", (target / "src" / "main.py").read_text(encoding="utf-8"))
 
     def test_rolls_back_overwrites_and_new_files_when_validation_fails(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -97,9 +97,9 @@ class StarterUpdateTest(unittest.TestCase):
 
             with self.assertRaises(UpdateError):
                 apply_archive(target, self.valid_archive(), validator=fail)
-            self.assertEqual("OLD = True\n", (target / "src" / "main.py").read_text())
+            self.assertEqual("OLD = True\n", (target / "src" / "main.py").read_text(encoding="utf-8"))
             self.assertFalse((target / "voice_setup.py").exists())
-            self.assertEqual("TOKEN=secret\n", (target / ".env").read_text())
+            self.assertEqual("TOKEN=secret\n", (target / ".env").read_text(encoding="utf-8"))
 
     def test_refuses_unrelated_target_directory(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -117,11 +117,16 @@ class StarterUpdateTest(unittest.TestCase):
             (outside / "main.py").write_text("OUTSIDE = True\n", encoding="utf-8")
             (target / "src" / "main.py").unlink()
             (target / "src").rmdir()
-            (target / "src").symlink_to(outside, target_is_directory=True)
+            try:
+                (target / "src").symlink_to(outside, target_is_directory=True)
+            except OSError as error:
+                if getattr(error, "winerror", None) == 1314:
+                    self.skipTest("Windows: symbolic link privilege unavailable")
+                raise
 
             with self.assertRaises(UpdateError):
                 apply_archive(target, self.valid_archive(), validator=lambda _: None)
-            self.assertEqual("OUTSIDE = True\n", (outside / "main.py").read_text())
+            self.assertEqual("OUTSIDE = True\n", (outside / "main.py").read_text(encoding="utf-8"))
 
 
 if __name__ == "__main__":

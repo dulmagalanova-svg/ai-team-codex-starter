@@ -7,7 +7,7 @@ from service_install import render_unit, write_unit
 
 class ServiceInstallTest(unittest.TestCase):
     def test_unit_runs_starter_and_restarts_after_failure(self):
-        root = Path("/root/ai-team-codex-starter")
+        root = Path("/root/ai-team-codex-starter").resolve()
         unit = render_unit(root=root, home=Path("/root"))
         self.assertIn(f"WorkingDirectory={root}", unit)
         self.assertIn(f"ExecStart={root / 'start.sh'}", unit)
