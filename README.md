@@ -16,9 +16,9 @@
 - каждое сообщение обрабатывает локальный Codex CLI;
 - роль агента меняется в `agent-workspace/AGENTS.md`;
 - последние сообщения сохраняются локально в `.state/history.jsonl`;
-- Codex запускается с `workspace-write`, `approval=never` и без постоянной AI-сессии:
-  он может менять файлы только внутри `agent-workspace`;
-- токен хранится только в локальном `.env` с правами `0600`;
+- Codex запускается с профилем `telegram-agent`, `approval=never` и без постоянной AI-сессии:
+  запись разрешена в рабочей папке и во временной области;
+- токен хранится только в локальном `.env` (на macOS/Linux — права `0600`, на Windows — права папки пользователя);
 - `/start` даёт предсказуемый ответ без обращения к модели;
 - есть тесты и read-only диагностика.
 
@@ -30,17 +30,76 @@
 
 ## Требования
 
-- macOS, Windows с WSL2 или Ubuntu;
+- macOS, Windows PowerShell 5.1+ или WSL2 или Ubuntu;
 - Python 3.9 или новее;
 - установленный Codex CLI;
-- на Linux — системный пакет `bubblewrap` для безопасного режима `workspace-write`;
+- на Linux — системный пакет `bubblewrap` для изоляции Codex;
 - вход в Codex через поддерживаемую ChatGPT-подписку;
 - Telegram-бот от `@BotFather` и ваш numeric Telegram ID.
 
 Установку Codex и актуальные требования сверяйте с официальной документацией
 OpenAI: <https://developers.openai.com/codex/cli/>.
 
-## Быстрый старт
+## Windows: PowerShell 5.1 и новее
+
+Без прав администратора. Установите Git, Python и Codex CLI. Работайте в своей
+личной папке, не в общей или синхронизируемой. В WSL используйте инструкции Linux.
+
+**Только для новой установки** (если папка уже есть, пропустите этот блок):
+
+```powershell
+Set-Location $HOME
+git clone --branch main --single-branch https://github.com/dulmagalanova-svg/ai-team-codex-starter.git ai-team-codex-starter
+```
+
+**Если уже скачивали через Git:** остановите старый процесс бота (Ctrl+C).
+Проверьте, что это ваш клон из ссылки выше, активная ветка main и нет местных изменений:
+
+```powershell
+Set-Location "$HOME\ai-team-codex-starter"
+git status --short --branch
+```
+
+Только для чистой ветки main:
+
+```powershell
+git pull --ff-only
+```
+
+При ошибке остановитесь. Не удаляйте папку и не перезаписывайте настройки.
+
+**Установка и проверка** (по одной строке; если уже вошли, пропустите вход):
+
+```powershell
+Set-Location "$HOME\ai-team-codex-starter"
+codex login
+.\install.ps1
+```
+
+Установщик запускает тесты, запрашивает данные только при отсутствии .env
+и проверяет настройку. После успешной проверки:
+
+```powershell
+.\start.ps1
+```
+
+Если политика компьютера блокирует запуск скриптов, не отключайте её.
+В папке проекта выполните по одной команде. Если нет py, замените py -3 на python.
+
+```powershell
+py -3 -m src.compat
+py -3 -m unittest discover -s tests -q
+if (!(Test-Path -LiteralPath .\.env)) { py -3 .\configure.py }
+py -3 .\doctor.py
+py -3 -m src.main
+```
+
+При FAIL или ERROR остановитесь. Сохраните только текст ошибки без личных данных.
+Не присылайте .env и токен. Успешная диагностика не заменяет проверку в Telegram:
+отправьте /start и затем «Ответь одним словом: привет». Не запускайте две копии бота.
+Для остановки нажмите Ctrl+C. Настройка голоса: py -3 .\voice_setup.py при остановленном боте.
+
+## Быстрый старт: macOS, Linux, WSL
 
 ```bash
 git clone https://github.com/dulmagalanova-svg/ai-team-codex-starter.git
@@ -107,7 +166,7 @@ cd ~/ai-team-codex-starter
 python3 voice_setup.py
 ```
 
-Ключ вводится скрыто, сохраняется только в локальном `.env` с правами `0600` и
+Ключ вводится скрыто, сохраняется только в локальном `.env` (на macOS/Linux — права `0600`, на Windows — права папки пользователя) и
 не выводится в терминал. После настройки перезапустите `./start.sh` и отправьте
 боту короткое голосовое. Временный аудиофайл удаляется сразу после
 распознавания. Если распознавание временно недоступно, бот сообщит об ошибке и

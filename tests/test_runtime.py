@@ -33,6 +33,13 @@ class FailingTranscriber:
 
 
 class RuntimeTest(unittest.TestCase):
+    def test_workspace_is_canonical_before_computing_document_paths(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            alias = root / "folder" / ".." / "workspace"
+            runtime = Runtime(FakeTelegram([]), FakeCodex(), root / "state", workspace=alias)
+            self.assertEqual((root.resolve() / "workspace"), runtime.workspace)
+
     def test_roundtrip_and_persistent_offset_history(self):
         with tempfile.TemporaryDirectory() as directory:
             state = Path(directory)
@@ -40,8 +47,8 @@ class RuntimeTest(unittest.TestCase):
             runtime = Runtime(telegram, FakeCodex(), state)
             runtime.tick()
             self.assertEqual(["Ответ: Привет"], telegram.sent)
-            self.assertEqual("6", (state / "offset.txt").read_text())
-            self.assertIn("Привет", (state / "history.jsonl").read_text())
+            self.assertEqual("6", (state / "offset.txt").read_text(encoding="utf-8"))
+            self.assertIn("Привет", (state / "history.jsonl").read_text(encoding="utf-8"))
 
     def test_start_has_deterministic_safe_reply(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -56,7 +63,7 @@ class RuntimeTest(unittest.TestCase):
             transcriber = FakeTranscriber()
             Runtime(telegram, FakeCodex(), state, transcriber=transcriber).tick()
             self.assertEqual(["Ответ: Надиктованная задача"], telegram.sent)
-            self.assertIn("Надиктованная задача", (state / "history.jsonl").read_text())
+            self.assertIn("Надиктованная задача", (state / "history.jsonl").read_text(encoding="utf-8"))
             self.assertEqual(".ogg", transcriber.path.suffix)
             self.assertFalse(transcriber.path.exists())
 
@@ -73,7 +80,7 @@ class RuntimeTest(unittest.TestCase):
             transcriber = FailingTranscriber()
             Runtime(telegram, FakeCodex(), state, transcriber=transcriber).tick()
             self.assertIn("Не удалось распознать голосовое", telegram.sent[0])
-            self.assertEqual("10", (state / "offset.txt").read_text())
+            self.assertEqual("10", (state / "offset.txt").read_text(encoding="utf-8"))
             self.assertFalse(transcriber.path.exists())
 
     def test_document_is_saved_in_workspace_and_passed_to_codex(self):

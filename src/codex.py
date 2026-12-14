@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import os
+import shutil
 import subprocess
 import tempfile
 from pathlib import Path
@@ -10,8 +12,9 @@ from typing import Callable
 
 PERMISSION_PROFILE_NAME = "telegram-agent"
 PERMISSION_FILESYSTEM = (
-    '{":root"="read",":tmpdir"="write","/tmp"="write",'
-    '":project_roots"={"."="write",".agents"="write",'
+    '{":root"="read",":tmpdir"="write",'
+    + ('"/tmp"="write",' if os.name != "nt" else "")
+    + '":project_roots"={"."="write",".agents"="write",'
     '".codex"="read",".git"="read"}}'
 )
 
@@ -25,7 +28,7 @@ class CodexRunner:
         timeout: int = 180,
     ):
         self.workspace = Path(workspace)
-        self.codex_bin = codex_bin
+        self.codex_bin = shutil.which(codex_bin) or codex_bin
         self._run = run
         self.timeout = timeout
 
@@ -77,6 +80,8 @@ class CodexRunner:
                 command,
                 input=prompt,
                 text=True,
+                encoding="utf-8",
+                errors="replace",
                 capture_output=True,
                 timeout=self.timeout,
                 check=False,

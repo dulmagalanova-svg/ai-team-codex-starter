@@ -13,20 +13,26 @@ class CodexRunnerTest(unittest.TestCase):
             seen = {}
             def run(command, **kwargs):
                 seen["command"] = command
+                seen["encoding"] = kwargs.get("encoding")
                 Path(command[command.index("-o") + 1]).write_text("Готово", encoding="utf-8")
                 return type("Result", (), {"returncode": 0, "stderr": ""})()
             answer = CodexRunner(root, run=run).ask("Сделай план", [])
             self.assertEqual("Готово", answer)
-            self.assertIn("workspace-write", seen["command"])
+            self.assertEqual("utf-8", seen["encoding"])
+            self.assertIn('default_permissions="telegram-agent"', seen["command"])
+            policy, = [arg for arg in seen["command"]
+                       if arg.startswith("permissions.telegram-agent.filesystem=")]
+            self.assertIn('":root"="read"', policy)
+            self.assertIn('":project_roots"={"."="write",".agents"="write"', policy)
+            self.assertIn('".codex"="read",".git"="read"', policy)
+            self.assertNotIn("danger-full-access", seen["command"])
             self.assertNotIn("read-only", seen["command"])
             self.assertNotIn("--dangerously-bypass-approvals-and-sandbox", seen["command"])
             self.assertIn("never", seen["command"])
             self.assertIn("--ephemeral", seen["command"])
             self.assertIn("--ignore-user-config", seen["command"])
             self.assertEqual(str(root), seen["command"][seen["command"].index("-C") + 1])
-            self.assertEqual(
-                str(root), seen["command"][seen["command"].index("--add-dir") + 1]
-            )
+            self.assertNotIn("--add-dir", seen["command"])
 
     def test_rejects_missing_agent_card_and_empty_output(self):
         with tempfile.TemporaryDirectory() as directory:

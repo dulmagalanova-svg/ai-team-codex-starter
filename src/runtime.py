@@ -30,14 +30,16 @@ class Runtime:
         self.attachments_dir = Path(attachments_dir or (self.state_dir / "attachments"))
         self.attachments_dir.mkdir(parents=True, exist_ok=True, mode=0o700)
         inferred_workspace = getattr(codex, "workspace", self.state_dir / "workspace")
-        self.workspace = Path(workspace or inferred_workspace)
+        # Match prepare_inbox_path even for Windows short (8.3) directory names.
+        self.workspace = Path(workspace or inferred_workspace).resolve()
 
     def _voice_text(self, update) -> str | None:
         if not update.voice_file_id:
             return update.text
         if self.transcriber is None:
+            launcher = "py -3" if os.name == "nt" else "python3"
             self.telegram.send(
-                "Голосовые ещё не настроены. В терминале запустите: python3 voice_setup.py"
+                f"Голосовые ещё не настроены. В терминале запустите: {launcher} voice_setup.py"
             )
             return None
         path = self.attachments_dir / f"voice-{uuid.uuid4().hex}.ogg"

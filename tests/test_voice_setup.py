@@ -1,3 +1,4 @@
+import os
 import tempfile
 import unittest
 from pathlib import Path
@@ -14,7 +15,11 @@ class VoiceSetupTest(unittest.TestCase):
             value = env.read_text(encoding="utf-8")
             self.assertIn("AGENT_NAME=mira", value)
             self.assertIn("GROQ_API_KEY=gsk_valid_example_key", value)
-            self.assertEqual(0o600, env.stat().st_mode & 0o777)
+            mode = env.stat().st_mode
+            if os.name == "posix":
+                self.assertEqual(0o600, mode & 0o777)
+            else:
+                self.assertTrue(mode & 0o200)  # Windows supports the read-only flag, not POSIX modes.
 
     def test_replaces_existing_key_once(self):
         with tempfile.TemporaryDirectory() as directory:
