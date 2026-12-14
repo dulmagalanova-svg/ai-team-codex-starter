@@ -33,6 +33,13 @@ class FailingTranscriber:
 
 
 class RuntimeTest(unittest.TestCase):
+    def test_workspace_is_canonical_before_computing_document_paths(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            alias = root / "folder" / ".." / "workspace"
+            runtime = Runtime(FakeTelegram([]), FakeCodex(), root / "state", workspace=alias)
+            self.assertEqual((root.resolve() / "workspace"), runtime.workspace)
+
     def test_roundtrip_and_persistent_offset_history(self):
         with tempfile.TemporaryDirectory() as directory:
             state = Path(directory)

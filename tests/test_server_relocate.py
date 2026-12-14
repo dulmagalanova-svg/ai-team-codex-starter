@@ -9,7 +9,7 @@ from server_relocate import relocate
 class ServerRelocateTest(unittest.TestCase):
     def test_updates_only_machine_specific_paths_and_preserves_secrets(self):
         with tempfile.TemporaryDirectory() as directory:
-            root = Path(directory)
+            root = Path(directory).resolve()
             env = root / ".env"
             env.write_text(
                 "AGENT_NAME=katie\n"
