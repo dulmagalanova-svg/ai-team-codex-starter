@@ -25,6 +25,7 @@ class Config:
     state_dir: Path
     attachments_dir: Path
     groq_api_key: str | None
+    google_workspace_enabled: bool = False
 
 
 def load_env_file(path: Path) -> None:
@@ -75,6 +76,9 @@ def load_config() -> Config:
         raise ConfigError("TELEGRAM_OWNER_ID must be a positive integer") from error
     if owner_id <= 0:
         raise ConfigError("TELEGRAM_OWNER_ID must be a positive integer")
+    enabled = os.environ.get("GOOGLE_WORKSPACE_ENABLED", "0")
+    if enabled not in ("0", "1"):
+        raise ConfigError("GOOGLE_WORKSPACE_ENABLED must be 0 or 1")
     return Config(
         agent_name=agent_name,
         telegram_token=token,
@@ -83,4 +87,5 @@ def load_config() -> Config:
         state_dir=_absolute_path("AGENT_STATE_DIR"),
         attachments_dir=_absolute_path("AGENT_ATTACHMENTS_DIR"),
         groq_api_key=os.environ.get("GROQ_API_KEY") or None,
+        google_workspace_enabled=enabled == "1",
     )

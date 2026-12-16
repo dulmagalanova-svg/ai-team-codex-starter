@@ -16,6 +16,16 @@ def make_archive(files: dict[str, bytes]) -> bytes:
 
 
 class StarterUpdateTest(unittest.TestCase):
+    def test_protects_managed_google_service(self):
+        from update_starter import validate_target
+        with tempfile.TemporaryDirectory() as directory:
+            target = self.make_target(Path(directory))
+            (target / "google_workspace_setup.py").touch()
+            self.assertEqual(validate_target(target), target)
+            (target / ".google-v6-managed").touch()
+            with self.assertRaises(UpdateError):
+                validate_target(target)
+
     def make_target(self, parent: Path) -> Path:
         target = parent / "ai-team-codex-starter"
         (target / "src").mkdir(parents=True)

@@ -6,6 +6,7 @@ import json
 import os
 import time
 import uuid
+from . import google_read
 from pathlib import Path
 
 from .file_exchange import (
@@ -19,7 +20,9 @@ from .file_exchange import (
 
 class Runtime:
     def __init__(self, telegram, codex, state_dir: Path, transcriber=None,
-                 attachments_dir: Path | None = None, workspace: Path | None = None):
+                 attachments_dir: Path | None = None, workspace: Path | None = None,
+                 google: bool = False):
+        self.google = google
         self.telegram = telegram
         self.codex = codex
         self.state_dir = Path(state_dir)
@@ -154,7 +157,24 @@ class Runtime:
                 self._write_offset(update.update_id + 1)
                 processed += 1
                 continue
-            if text.split(maxsplit=1)[0].lower() == "/start":
+            command = (text.split(maxsplit=1) or [""])[0].lower()
+            if command in {"/google", "/drive", "/calendar"}:
+                # Only explicit text. Don't put third-party content into model history
+                # or pass it to the outbox marker parser.
+                if not self.google:
+                    reply = "Google не подключён. Нужна настройка на сервере."
+                elif command == "/google" or update.voice_file_id:
+                    reply = "Для проверки отправьте текстом /calendar или /drive Проверка MCP"
+                else:
+                    try:
+                        reply = google_read.request(text.strip())
+                    except (OSError, ValueError):
+                        reply = "Не удалось получить данные Google. Проверьте подключение и доступ."
+                self.telegram.send(reply)
+                self._write_offset(update.update_id + 1)
+                processed += 1
+                continue
+            if command == "/start":
                 answer = "Агент готов. Напишите задачу обычным сообщением."
             else:
                 try:

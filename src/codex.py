@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import subprocess
 import tempfile
 from pathlib import Path
@@ -48,6 +49,8 @@ class CodexRunner:
             "create it under outbox and "
             "add a separate final line exactly like [[SEND_FILE:outbox/filename.ext]]. Never "
             "use an absolute path or a path outside outbox in that marker.\n\n"
+            "Do not run gwscli or claim Google access. For Google reads direct the owner "
+            "to send /calendar or /drive followed by a title in Telegram.\n\n"
             f"AGENT CARD:\n{role}\n\nRECENT DIALOGUE:\n{context}\n\nUSER:\n{text}"
         )
         with tempfile.TemporaryDirectory(prefix="codex-agent-") as directory:
@@ -76,7 +79,12 @@ class CodexRunner:
             result = self._run(
                 command,
                 input=prompt,
+                env={k: v for k, v in os.environ.items()
+                     if k not in {"TELEGRAM_BOT_TOKEN", "TELEGRAM_OWNER_ID", "GROQ_API_KEY"}
+                     and not k.startswith(("GOOGLE_", "GWSCLI_"))},
                 text=True,
+                encoding="utf-8",
+                errors="replace",
                 capture_output=True,
                 timeout=self.timeout,
                 check=False,
