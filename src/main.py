@@ -22,6 +22,7 @@ def main() -> None:
         transcriber=GroqTranscriber(config.groq_api_key) if config.groq_api_key else None,
         attachments_dir=config.attachments_dir,
         workspace=config.workspace,
+        google=config.google_workspace_enabled,
     ).run_forever()
 
 

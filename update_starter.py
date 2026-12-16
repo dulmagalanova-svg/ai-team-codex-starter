@@ -86,6 +86,8 @@ def safe_archive_files(data: bytes) -> dict[Path, bytes]:
 
 def validate_target(target: Path) -> Path:
     target = Path(target).expanduser().resolve()
+    if target == Path("/opt/ai-team-google-v6") or (target / ".google-v6-managed").exists():
+        raise UpdateError("для активного Google v6 не применяйте базовый обновлятор")
     if not (target / "src" / "main.py").is_file() or not (target / "start.sh").is_file():
         raise UpdateError("указанная папка не похожа на ai-team-codex-starter")
     return target
