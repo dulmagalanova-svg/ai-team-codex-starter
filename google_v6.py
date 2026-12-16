@@ -3,6 +3,7 @@ import grp
 import os
 from pathlib import Path
 import pwd
+import re
 import shutil
 import stat
 import subprocess
@@ -17,6 +18,7 @@ NEW=Path("/opt/ai-team-google-v6")
 UNIT="ai-agent.service"
 SYSTEM=Path("/etc/systemd/system")
 DROP=SYSTEM/(UNIT+".d")/"90-google-v6.conf"
+GBRAIN_ENV=Path("/etc/gbrain/ai-agent.env")
 BOT="ai-lesson"
 GOOGLE="ai-google"
 PATH="/var/lib/ai-lesson/.local/bin:/usr/local/bin:/usr/bin:/bin"
@@ -137,20 +139,63 @@ def ctl(*args):
 def show(key,unit=UNIT):
     return ctl("show",unit,"-p",key,"--value")
 
+def checked_lines(path, private=False):
+    """Read only fixed administrator-owned files. Never echo their contents."""
+    reason = "Проверьте владельца и права файлов GBrain. Не присылайте их содержимое."
+    require(path.resolve() == path, reason)
+    parent = path.parent.stat()
+    require(parent.st_uid == os.geteuid() and not parent.st_mode & 0o022, reason)
+    info = path.lstat()
+    require(stat.S_ISREG(info.st_mode) and info.st_nlink == 1
+            and info.st_uid == os.geteuid() and info.st_size <= 16384
+            and not info.st_mode & 0o022, reason)
+    if private:
+        require(stat.S_IMODE(info.st_mode) in (0o400, 0o600),
+                "Файл GBrain должен иметь права 600 или 400. Не присылайте его содержимое.")
+    lines = []
+    for raw in path.read_bytes().split(b"\n"):
+        line = raw.strip(b" \t\r")
+        require(not line.endswith(b"\\") and b"\0" not in line, reason)
+        if line and not line.startswith((b"#", b";")):
+            lines.append(line)
+    return lines
+
+def check_overrides(switched=False):
+    """Accept only the existing bot's single mandatory GBrain environment file."""
+    conf = DROP.with_name("90-gbrain.conf")
+    drops = show("DropInPaths").split()
+    files = show("EnvironmentFiles")
+    expected = [str(DROP)] if switched else []
+    require(show("NeedDaemonReload") == "no", "Изменились файлы systemd. Проверьте конфигурацию.")
+    if drops == expected and not files:
+        return False
+    require(sorted(drops) == sorted(expected + [str(conf)])
+            and files == f"{GBRAIN_ENV} (ignore_errors=no)",
+            "Нестандартная служба. Нужна проверка администратора.")
+    require(checked_lines(conf) == [b"[Service]", b"EnvironmentFile=" + os.fsencode(GBRAIN_ENV)],
+            "Нестандартный файл настроек GBrain. Нужна проверка администратора.")
+    entries = checked_lines(GBRAIN_ENV, private=True)
+    require(len(entries) == 1 and re.fullmatch(
+            rb"""GBRAIN_BEARER=(['"]?)[A-Za-z0-9._~+/-]+=*\1""", entries[0]),
+            "Ожидается только GBRAIN_BEARER. Не присылайте его значение.")
+    return True
+
 def check():
     require(show("LoadState")=="loaded" and show("User") in ("","root")
             and show("WorkingDirectory")==str(OLD) and show("ActiveState")=="active",
             "Нет ожидаемой активной службы с исходным путём и пользователем.")
-    require(show("FragmentPath")==str(SYSTEM/UNIT) and not show("DropInPaths")
-            and not show("EnvironmentFiles") and not show("ExecStartPre") and not show("ExecStartPost")
+    require(show("FragmentPath")==str(SYSTEM/UNIT)
+            and not show("ExecStartPre") and not show("ExecStartPost")
             and str(OLD/"start.sh") in show("ExecStart"),
             "Нестандартная служба. Нужна проверка администратора.")
     require(not os.path.lexists(DROP) and not DROP.parent.is_symlink(),"Уже есть переопределение.")
+    gbrain = check_overrides()
     validate(OLD)
     require(all(shutil.which(x) for x in ("useradd","runuser","bwrap","curl","systemd-analyze")),
             "Проверьте useradd, runuser, bubblewrap, curl и systemd-analyze.")
     total=sum(p.stat().st_size for part in (".state","agent-workspace") for p in inspect_tree(OLD/part))
     require(shutil.disk_usage(NEW.parent).free > total+128*1024**2,"Недостаточно места в /opt.")
+    return gbrain
 
 def write(path,content):
     with path.open("x",encoding="utf-8") as stream:
@@ -207,8 +252,11 @@ def prepare():
     NEW.chmod(0o755)
     print("PREPARED: старый бот продолжает работать.")
 
-def start():
+def start(expect_gbrain=None):
     ctl("daemon-reload")
+    if expect_gbrain is not None:
+        require(check_overrides(switched=True) == expect_gbrain,
+                "Состав настроек GBrain изменился.")
     ctl("start",UNIT)
     pid=show("MainPID")
     for _ in range(4):
@@ -231,7 +279,7 @@ def revert():
     ctl("stop",SOCK)
     print("OLD_ACTIVE: старая папка. Новые данные сохранены отдельно.")
 
-def switch(copy):
+def switch(copy, expect_gbrain):
     DROP.parent.mkdir(mode=0o755,exist_ok=True)
     require(not os.path.lexists(DROP.with_suffix(".disabled")),"Уже был откат.")
     ctl("stop",UNIT)
@@ -240,7 +288,7 @@ def switch(copy):
         candidate=DROP.with_suffix(".pending")
         write(candidate,OVERRIDE)
         candidate.rename(DROP)
-        start()
+        start(expect_gbrain=expect_gbrain)
     except BaseException:
         if DROP.exists():
             revert()
@@ -249,7 +297,7 @@ def switch(copy):
             print("OLD_ACTIVE")
         raise
 
-def activate():
+def activate(gbrain):
     for name in (BOT,GOOGLE):
         entry=pwd.getpwnam(name)
         require(entry.pw_uid!=0 and entry.pw_gid==grp.getgrnam(name).gr_gid!=0 and
@@ -272,7 +320,7 @@ def activate():
                               stderr=subprocess.DEVNULL)
         require(result.returncode==0,"Проверьте вход Codex и Python у ai-lesson.")
     entry=pwd.getpwnam(BOT)
-    switch(lambda:transfer(OLD,NEW,entry.pw_uid,entry.pw_gid))
+    switch(lambda:transfer(OLD,NEW,entry.pw_uid,entry.pw_gid), gbrain)
     print("V6_ACTIVE: проверьте /start и обычный вопрос в Telegram. Google требует отдельного входа.")
 
 def main():
@@ -291,12 +339,14 @@ def main():
         if args.rollback:
             revert()
             return
-        check()
+        gbrain = check()
         list(code())
+        if gbrain:
+            print("GBRAIN_CONFIG_OK: настройки службы распознаны. Связь с памятью проверяется отдельно.")
         if args.prepare:
             prepare()
         elif args.activate:
-            activate()
+            activate(gbrain)
         else:
             print("CHECK_OK: исходный бот совместим. Изменений нет.")
 

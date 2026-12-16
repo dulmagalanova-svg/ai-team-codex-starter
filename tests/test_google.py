@@ -16,11 +16,11 @@ class GoogleTest(unittest.TestCase):
         tempbin=self.root/".local/bin"
         tempbin.mkdir(parents=True)
         fake=tempbin/"gwscli"
-        fake.write_text("#!/bin/sh\ntest -z \"$TELEGRAM_BOT_TOKEN\" || exit 4\ntest \"$1 $2\" = 'calendar list_events' || exit 2\necho '{\"events\":[{\"summary\":\"TEST_EVENT\",\"start\":{\"date\":\"2026-12-15\"}}]}'\n")
+        fake.write_text("#!/bin/sh\ntest -z \"$TELEGRAM_BOT_TOKEN$GBRAIN_BEARER\" || exit 4\ntest \"$1 $2\" = 'calendar list_events' || exit 2\necho '{\"events\":[{\"summary\":\"TEST_EVENT\",\"start\":{\"date\":\"2026-12-15\"}}]}'\n")
         fake.chmod(0o700)
         def invoke():
             return subprocess.check_output([sys.executable,"-B","-m","src.google_read"],
-                env=dict(os.environ, HOME=str(self.root), TELEGRAM_BOT_TOKEN="fake"),
+                env=dict(os.environ, HOME=str(self.root), TELEGRAM_BOT_TOKEN="fake", GBRAIN_BEARER="fake"),
                 input=b"/calendar\n").decode()
         self.assertIn("не подключ",invoke())
         (self.root/".google-v6-enabled").touch()
