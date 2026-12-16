@@ -1,4 +1,6 @@
 import tempfile,unittest,importlib.util,os
+import contextlib
+import io
 from pathlib import Path
 from unittest.mock import patch
 
@@ -30,6 +32,113 @@ class UpgradeTests(unittest.TestCase):
         import google_v6 as upgrade
         self.u=upgrade
 
+    def service(self):
+        system = self.old.parent / "system"
+        folder = system / "ai-agent.service.d"
+        folder.mkdir(parents=True)
+        conf = folder / "90-gbrain.conf"
+        env = self.old.parent / "gbrain/ai-agent.env"
+        env.parent.mkdir()
+        env.write_text("GBRAIN_BEARER=test-only\n")
+        env.chmod(0o600)
+        conf.write_text(f"[Service]\nEnvironmentFile={env}\n")
+        props = dict(LoadState="loaded", User="", ActiveState="active",
+                     WorkingDirectory=str(self.old), FragmentPath=str(system/"ai-agent.service"),
+                     DropInPaths=str(conf), EnvironmentFiles=f"{env} (ignore_errors=no)",
+                     ExecStartPre="", ExecStartPost="", ExecStart=str(self.old/"start.sh"),
+                     NeedDaemonReload="no")
+        overrides = patch.multiple(self.u, SYSTEM=system, OLD=self.old, NEW=self.new,
+                                   DROP=folder/"90-google-v6.conf", GBRAIN_ENV=env,
+                                   show=props.__getitem__)
+        overrides.start()
+        self.addCleanup(overrides.stop)
+        binaries = patch.object(self.u.shutil, "which", return_value="/usr/bin/test")
+        binaries.start()
+        self.addCleanup(binaries.stop)
+        return props, conf, env
+
+    def test_check_accepts_only_existing_gbrain_and_keeps_files(self):
+        props, conf, env = self.service()
+        before = (conf.read_bytes(), env.read_bytes())
+        self.assertTrue(self.u.check())
+        self.assertEqual(before, (conf.read_bytes(), env.read_bytes()))
+        self.assertFalse(self.u.DROP.exists())
+
+    def test_plain_service_needs_no_gbrain(self):
+        props, conf, env = self.service()
+        props.update(DropInPaths="", EnvironmentFiles="")
+        conf.unlink()
+        env.unlink()
+        self.assertFalse(self.u.check())
+
+    def test_switch_and_rollback_leave_gbrain_in_place(self):
+        props, conf, env = self.service()
+        before = (conf.read_bytes(), env.read_bytes())
+        enabled = self.u.check()
+        def show(key, unit=None):
+            if unit == self.u.SOCK:
+                return "active"
+            return props[key]
+        def ctl(*args):
+            if args == ("daemon-reload",):
+                active = self.u.DROP.exists()
+                props.update(User="ai-lesson" if active else "", MainPID="123",
+                             WorkingDirectory=str(self.new if active else self.old),
+                             DropInPaths=str(conf)+(" "+str(self.u.DROP) if active else ""))
+        with patch.object(self.u, "show", show), patch.object(self.u, "ctl", ctl), \
+             patch.object(self.u.time, "sleep"):
+            self.u.switch(lambda: self.u.transfer(self.old,self.new,os.getuid(),os.getgid()), enabled)
+            self.assertTrue(self.u.DROP.is_file())
+            self.assertNotIn("test-only", (self.new/".env").read_text())
+            self.assertEqual(before, (conf.read_bytes(), env.read_bytes()))
+            with contextlib.redirect_stdout(io.StringIO()):
+                self.u.revert()
+            self.assertFalse(self.u.DROP.exists())
+            self.assertEqual(before, (conf.read_bytes(), env.read_bytes()))
+
+    def test_reload_cannot_silently_drop_gbrain(self):
+        props, conf, env = self.service()
+        props.update(User="ai-lesson", WorkingDirectory=str(self.new), MainPID="123",
+                     DropInPaths=str(self.u.DROP), EnvironmentFiles="")
+        self.u.DROP.touch()
+        def show(key, unit=None):
+            return props[key]
+        with patch.object(self.u, "show", show), patch.object(self.u,"ctl"), \
+             patch.object(self.u.time,"sleep"), self.assertRaises(ValueError):
+            self.u.start(expect_gbrain=True)
+
+    def test_reject_other_effective_service_settings(self):
+        props, conf, env = self.service()
+        for key, value in (("DropInPaths", str(conf)+" /other.conf"),
+                           ("EnvironmentFiles", str(env)+" (ignore_errors=yes)"),
+                           ("EnvironmentFiles", str(env)+" (ignore_errors=no) /other"),
+                           ("DropInPaths", ""), ("EnvironmentFiles", ""),
+                           ("ExecStartPre", "custom"), ("ExecStartPost", "custom"),
+                           ("NeedDaemonReload", "yes")):
+            with self.subTest(key=key, value=value), patch.dict(props, {key:value}):
+                with self.assertRaises(ValueError):
+                    self.u.check()
+
+    def test_reject_unexpected_directives_and_secret_files(self):
+        _, conf, env = self.service()
+        for path, data in ((conf, " Environment=EXTRA=1\n"), (conf, "User=root\n"),
+                           (env, " PATH=/tmp\n"), (env, "GBRAIN_BEARER=duplicate\n")):
+            original = path.read_text()
+            path.write_text(original+data)
+            with self.subTest(data=data), self.assertRaises(ValueError) as err:
+                self.u.check()
+            self.assertNotIn("test-only", str(err.exception))
+            path.write_text(original)
+        for mode in (0o644, 0o700, 0o200):
+            env.chmod(mode)
+            with self.subTest(mode=mode), self.assertRaises(ValueError):
+                self.u.check()
+        env.chmod(0o600)
+        real = env.rename(env.with_suffix(".other"))
+        env.symlink_to(real)
+        with self.assertRaises(ValueError):
+            self.u.check()
+
     def test_preserve(self):
         old=(self.old/".env").read_bytes()
         self.u.transfer(self.old,self.new,os.getuid(),os.getgid())
@@ -57,12 +166,13 @@ class UpgradeTests(unittest.TestCase):
         folder.mkdir()
         conf=folder/"override.conf"
         calls=[]
-        def start():
+        def start(expect_gbrain=None):
             calls.append(conf.exists())
             if conf.exists():
                 raise RuntimeError()
-        with patch.object(self.u,"DROP",conf),patch.object(self.u,"start",start),patch.object(self.u,"ctl"):
+        with patch.object(self.u,"DROP",conf),patch.object(self.u,"start",start),patch.object(self.u,"ctl"), \
+             contextlib.redirect_stdout(io.StringIO()):
             with self.assertRaises(RuntimeError):
-                self.u.switch(lambda:None)
+                self.u.switch(lambda:None, False)
         self.assertEqual([True,False],calls)
         self.assertFalse(conf.exists())
