@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 SOURCE_ROOT=$(cd "$(dirname "$0")" && pwd)
-RELEASE_B64="$SOURCE_ROOT/releases/diana-student-4d37ac1c39.tar.gz.b64"
-EXPECTED_SHA256="4d37ac1c39d10be1675a939ef4d4bc0d8ebbbeb604e06ad58d51db6e3eb7a4cc"
+RELEASE_B64="$SOURCE_ROOT/releases/diana-student-738237609d.tar.gz.b64"
+EXPECTED_SHA256="738237609d1fa7920edf7d667386c5681053c050944bb179a977c8c9fddde08e"
 [[ -f "$RELEASE_B64" ]] || { echo "ОШИБКА: архив новой версии не найден" >&2; exit 1; }
 TEMP_ROOT=$(mktemp -d)
 trap 'rm -rf "$TEMP_ROOT"' EXIT
