@@ -7,6 +7,7 @@ import os
 import time
 import uuid
 from . import google_read
+from .site_commands import Commands
 from pathlib import Path
 
 from .file_exchange import (
@@ -34,6 +35,7 @@ class Runtime:
         self.attachments_dir.mkdir(parents=True, exist_ok=True, mode=0o700)
         inferred_workspace = getattr(codex, "workspace", self.state_dir / "workspace")
         self.workspace = Path(workspace or inferred_workspace)
+        self.sites = Commands(self)
 
     def _voice_text(self, update) -> str | None:
         if not update.voice_file_id:
@@ -134,6 +136,12 @@ class Runtime:
         if not updates and getattr(self.telegram, "next_offset", starting_offset) > starting_offset:
             self._write_offset(self.telegram.next_offset)
         for update in updates:
+            if update.update_id < self._offset():
+                continue
+            if self.sites.route(update):
+                self._write_offset(update.update_id + 1)
+                processed += 1
+                continue
             try:
                 text = self._incoming_text(update)
             except FileExchangeError:
@@ -174,8 +182,8 @@ class Runtime:
                 self._write_offset(update.update_id + 1)
                 processed += 1
                 continue
-            if command == "/start":
-                answer = "Агент готов. Напишите задачу обычным сообщением."
+            if command in ("/start", "/help"):
+                answer = "Агент готов. Напишите задачу обычным сообщением. Учебные сайты — /site. Проверка — /doctor."
             else:
                 try:
                     answer = self.codex.ask(text, self._history())

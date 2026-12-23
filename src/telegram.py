@@ -59,6 +59,9 @@ class TelegramClient:
             return None
         text = message.get("text")
         if isinstance(text, str) and text.strip():
+            if text.strip().startswith(('/site','/doctor')) and any(
+                k in message for k in ('forward_origin','forward_date','via_bot','forward_from')):
+                return None
             return Update(update_id, chat_id, text.strip())
         voice = message.get("voice")
         file_id = voice.get("file_id") if isinstance(voice, dict) else None
