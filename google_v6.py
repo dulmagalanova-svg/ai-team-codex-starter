@@ -206,7 +206,9 @@ def code():
     """Only copy reviewed runtime sources, never user data or repository metadata."""
     root = Path(__file__).resolve().parent
     modules = ("__init__", "codex", "compat", "config", "file_exchange",
-               "google_read", "main", "runtime", "sandbox", "telegram", "voice")
+               "google_read", "main", "runtime", "sandbox", "telegram", "voice",
+               "site_commands", "site_lab", "site_ops", "site_providers",
+               "site_store", "site_web")
     sources = ["src/" + mod + ".py" for mod in modules]
     sources += ["google_workspace_setup.py", "voice_setup.py", "start.sh"]
     for name in sources:

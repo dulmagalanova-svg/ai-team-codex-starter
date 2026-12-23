@@ -189,9 +189,15 @@ def main() -> int:
         default=Path.home() / "ai-team-codex-starter",
         help="путь к установленному ai-team-codex-starter",
     )
+    parser.add_argument("--archive", type=Path, help="Проверенный локальный ZIP стартера вместо загрузки main")
     arguments = parser.parse_args()
     try:
-        archive = download_archive()
+        if arguments.archive:
+            if not arguments.archive.is_file() or arguments.archive.stat().st_size>MAX_ARCHIVE_BYTES:
+                raise UpdateError("проверь путь и размер ZIP")
+            archive = arguments.archive.read_bytes()
+        else:
+            archive = download_archive()
         backup = apply_archive(arguments.target, archive)
     except UpdateError as error:
         print(f"ОШИБКА: {error}", file=sys.stderr)
