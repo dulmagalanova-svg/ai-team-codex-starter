@@ -5,11 +5,13 @@ from __future__ import annotations
 import json
 import mimetypes
 import secrets
+import time
 import urllib.parse
 import urllib.request
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable, Optional
+from .album import coalesce_media_groups, image_item
 
 
 @dataclass(frozen=True)
@@ -22,6 +24,8 @@ class Update:
     document_file_name: str | None = None
     document_mime_type: str | None = None
     document_file_size: int | None = None
+    images: tuple = ()
+    album: str = ""
 
 
 class TelegramClient:
@@ -57,9 +61,14 @@ class TelegramClient:
             return None
         if chat_id != self.owner_id or sender_id != self.owner_id:
             return None
+        picture = image_item(message)
+        if picture:
+            album = message.get("media_group_id")
+            return Update(update_id, chat_id, str(message.get("caption") or "").strip(),
+                          images=(picture,), album=album if isinstance(album,str) else "")
         text = message.get("text")
         if isinstance(text, str) and text.strip():
-            if text.strip().startswith(('/site','/doctor')) and any(
+            if (text.strip().startswith('/') or 'обнов' in text.lower()) and any(
                 k in message for k in ('forward_origin','forward_date','via_bot','forward_from')):
                 return None
             return Update(update_id, chat_id, text.strip())
@@ -67,6 +76,13 @@ class TelegramClient:
         file_id = voice.get("file_id") if isinstance(voice, dict) else None
         if isinstance(file_id, str) and file_id:
             return Update(update_id, chat_id, "", file_id)
+        for field,ext in [('audio','.mp3'),('video','.mp4'),('video_note','.mp4')]:
+            media=message.get(field)
+            if isinstance(media,dict) and media.get('file_id'):
+                return Update(update_id,chat_id,str(message.get('caption') or '').strip(),
+                              document_file_id=media['file_id'],
+                              document_file_name=media.get('file_name') or field+ext,
+                              document_mime_type=media.get('mime_type'),document_file_size=media.get('file_size'))
         document = message.get("document")
         if isinstance(document, dict):
             document_id = document.get("file_id")
@@ -160,9 +176,38 @@ class TelegramClient:
             },
         )
         raw_updates = payload.get("result", [])
+        # Telegram may split an album between polls. Re-read with the SAME
+        # offset so that a crash never acknowledges an unprocessed message.
+        if raw_updates and len(raw_updates)<100:
+            tail=self.parse_update(raw_updates[-1])
+            if tail and tail.album:
+                time.sleep(0.85)
+                more=self._request("getUpdates",{"offset":offset,"timeout":0,
+                                                  "allowed_updates":json.dumps(["message"])})
+                raw_updates=raw_updates+more.get("result",[])
         ids = [raw.get("update_id") for raw in raw_updates if isinstance(raw.get("update_id"), int)]
         self.next_offset = max(ids, default=offset - 1) + 1
-        return [update for raw in raw_updates if (update := self.parse_update(raw))]
+        accepted = []
+        seen = set()
+        for raw in raw_updates:
+            item = self.parse_update(raw)
+            if not item or item.update_id < offset or item.update_id in seen:
+                continue
+            seen.add(item.update_id)
+            accepted.append({"update_id": item.update_id,
+                             "message": {"chat":{"id":item.chat_id}, "item":item,
+                                         "media_group_id":item.album or None}})
+        result = []
+        for raw in coalesce_media_groups(accepted):
+            message = raw["message"]
+            item = message["item"]
+            if "_album_messages" in message:
+                members = [m["item"] for m in message["_album_messages"]]
+                item = Update(raw["update_id"], item.chat_id,
+                              "\n".join(m.text for m in members if m.text),
+                              images=tuple(m.images[0] for m in members), album=item.album)
+            result.append(item)
+        return result
 
     def send(self, text: str) -> None:
         for start in range(0, len(text), 4000):

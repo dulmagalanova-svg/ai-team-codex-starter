@@ -10,6 +10,8 @@ from pathlib import Path
 MAX_FILE_BYTES = 20 * 1024 * 1024
 MAX_RETURNED_FILES = 5
 ALLOWED_INPUT_SUFFIXES = {
+    ".zip", ".mp4", ".mov", ".webm", ".mkv", ".mp3", ".m4a", ".ogg",
+    ".oga", ".opus", ".wav", ".flac", ".aac",
     ".csv", ".doc", ".docx", ".html", ".htm", ".json", ".md", ".odt",
     ".ods", ".odp", ".pdf", ".ppt", ".pptx", ".rtf", ".txt", ".xls",
     ".xlsx", ".xml", ".yaml", ".yml",
@@ -53,6 +55,8 @@ def prepare_inbox_path(workspace: Path, original_name: str | None) -> Path:
     workspace = Path(workspace).resolve()
     name = safe_input_name(original_name)
     inbox = workspace / "inbox"
+    if inbox.is_symlink():
+        raise FileExchangeError("invalid inbox")
     inbox.mkdir(parents=True, exist_ok=True, mode=0o700)
     inbox.chmod(0o700)
     return inbox / f"{uuid.uuid4().hex[:12]}-{name}"
