@@ -208,7 +208,8 @@ def code():
     modules = ("__init__", "codex", "compat", "config", "file_exchange",
                "google_read", "main", "runtime", "sandbox", "telegram", "voice",
                "site_commands", "site_lab", "site_ops", "site_providers",
-               "site_store", "site_web")
+               "site_store", "site_web", "album", "photos", "studio", "studio_app",
+               "bundles", "connections", "blueprints", "reader", "inspection", "screen_worker")
     sources = ["src/" + mod + ".py" for mod in modules]
     sources += ["google_workspace_setup.py", "voice_setup.py", "start.sh"]
     for name in sources:

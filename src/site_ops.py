@@ -7,6 +7,8 @@ import time
 import secrets
 from .site_store import Problem, db, active, publish, previous, backup, digest
 from .site_web import CONFIG,ROOT
+
+WEB_MODULE=Path('/opt/coder-sites/src/site_web.py')
 from .site_providers import api, dns, host, Kassa
 
 UNITS=['coder-sites.service','coder-sites-https.service']
@@ -69,6 +71,9 @@ class Host:
             current=c.execute('SELECT version,pay FROM sites WHERE name=?',(name,)).fetchone()
             version=str(tuple(current)) if current else 'первая версия'
             if op=='publish':
+                if spec.get('photos') and self.config==CONFIG and (
+                        not WEB_MODULE.is_file() or 'img-src data:' not in WEB_MODULE.read_text()):
+                    raise Problem('Сначала обнови веб-службу Coder Sites до версии с фото. Черновик доступен через /site preview '+name)
                 msg='Открыть доступ к учебному сайту '+url+' · '+digest(spec)
             elif op=='rollback':
                 msg='Вернуть предыдущую страницу '+url+' · '+digest(previous(c,name))

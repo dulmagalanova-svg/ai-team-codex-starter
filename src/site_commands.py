@@ -13,7 +13,10 @@ from .site_web import page
 from .site_lab import run
 from .site_ops import Host
 
-HELP="""Coder Sites 0.4 · учебный режим
+HELP="""Coder Sites 1.0 · учебный режим · /studio
+/photos — номера снимков последней отправки
+/site photos lime cover=1 gallery=2,3 — добавить обложку и галерею
+/site photos lime logo=1 background=2 — логотип и фон. Для снятия обложки cover=-
 /doctor — проверка рабочей папки
 /site new lime или /site new clay — проект и задание
 /site preview lime — HTML для проверки
@@ -29,7 +32,7 @@ HELP="""Coder Sites 0.4 · учебный режим
 /site rollback lime · /site hide lime
 /site cancel — отменить запрос до выполнения"""
 OPS={'publish','rollback','hide','on','off','server','dns'}
-LOCAL={'new','title','set','test','paytest','preview','brief'}
+LOCAL={'new','title','set','test','paytest','preview','brief','photos'}
 READ={'orders','verify','backup'}
 
 
@@ -45,12 +48,16 @@ def read_spec(folder):
     f=folder/'site.json'
     if f.is_symlink() or not f.is_file() or f.stat().st_size>32768 or f.stat().st_nlink!=1:
         raise Problem('Не найден обычный файл site.json в папке проекта.')
-    return checked(json.loads(f.read_text(encoding='utf-8')))
+    spec=json.loads(f.read_text(encoding='utf-8'))
+    if isinstance(spec,dict) and 'photos' in spec:
+        raise Problem('Добавляй фотографии через /site photos.')
+    return checked(spec)
 
 
 class Commands:
     def __init__(self,runtime):
         self.bot=runtime.telegram
+        self.photos=runtime.photos
         self.state=runtime.state_dir
         self.space=runtime.workspace
         self.owner=getattr(self.bot,'owner_id',None)
@@ -89,7 +96,7 @@ class Commands:
         if op in ('title','set'):
             try:
                 changes={'title':value} if op=='title' else json.loads(value)
-                if not isinstance(changes,dict) or not changes:
+                if not isinstance(changes,dict) or not changes or 'photos' in changes:
                     raise ValueError()
             except ValueError:
                 raise Problem('Укажи изменения в формате JSON. Посмотри пример /site.')
@@ -101,7 +108,8 @@ class Commands:
                 f.write(new)
             os.replace(stage,path/'site.json')
             spec=read_spec(path)
-        if op in ('title','set','preview'):
+        spec=self.photos.compose(name,spec,value if op=='photos' else '')
+        if op in ('title','set','preview','photos'):
             self.send_file(f'{name}-{stamp}.html',page(spec,True))
             return 'HTML отправлен. Это локальный просмотр. Журнал и магазин не подключены к файлу.'
         report=run(self.state/'site-lab'/stamp,name,spec,op=='paytest')
@@ -115,7 +123,7 @@ class Commands:
             path=sites/name
             if path.is_symlink():
                 raise Problem('Папка проекта не должна быть ссылкой.')
-            spec=read_spec(path)
+            spec=self.photos.compose(name,read_spec(path))
         return self.host.plan(op,name,spec),spec
 
     def execute(self,text,uid):
@@ -127,7 +135,9 @@ class Commands:
                 f.write('OK')
             if probe.read_text()!='OK':
                 raise Problem('Рабочая папка недоступна.')
-            return 'Coder Sites 0.4 · запись в outbox доступна. Подключение Codex и хостинга проверяются отдельно. /site'
+            from .photos import support
+            info='фото JPG, PNG, WebP доступны' if support() else 'проверь python3-pil и поддержку WebP'
+            return 'Coder Sites 1.0 · '+info+'. Запись в outbox доступна. Подключение Codex и хостинга проверяются отдельно. /site · /studio'
         if text in ('/site','/site help'):
             return HELP
         if text=='/site status':
@@ -141,7 +151,7 @@ class Commands:
             name=''
         elif op=='confirm' and len(args)==3:
             return self.confirm(args[2],uid)
-        elif (len(args)==(4 if op in ('title','set') else 3) and op in (OPS|LOCAL|READ)-{'server','dns','backup'}
+        elif (len(args)==(4 if op in ('title','set','photos') else 3) and op in (OPS|LOCAL|READ)-{'server','dns','backup'}
               and re.fullmatch(NAME,args[2]) and args[2]!='payment-event'):
             name=args[2]
         else:
@@ -158,7 +168,9 @@ class Commands:
                 (self.owner,op,name,plan,int(time.time())+300,hashlib.sha256(nonce.encode()).hexdigest(),uid))
         summary=''
         if spec:
-            summary='\n'+encoded(spec)
+            summary='\n'+encoded({k:v for k,v in spec.items() if k!='photos'})
+            if spec.get('photos'):
+                summary+='\nФото станут публичными. Проверь вложение. Снимков в макете — '+str(sum(map(len,spec['photos'].values())))
             self.send_file(name+'-review-'+secrets.token_hex(5)+'.html',page(spec,True))
         return plan+summary+'\nПроверь действие. Следующим сообщением в течение 5 минут отправь\n/site confirm '+nonce+'\nДля отмены /site cancel'
 
@@ -186,7 +198,7 @@ class Commands:
 
     def route(self,update):
         text=update.text.strip()
-        direct=not update.voice_file_id and not update.document_file_id
+        direct=not update.voice_file_id and not update.document_file_id and not update.images
         if not (direct and text.startswith('/site confirm ') and len(text.split())==3):
             self.invalidate()
         if not direct or not text.startswith(('/site','/doctor')):

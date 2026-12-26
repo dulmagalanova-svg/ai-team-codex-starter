@@ -4,7 +4,7 @@ from html import escape
 import json
 from pathlib import Path
 import re
-from .site_store import db, active, reserve, digest, Problem, NAME
+from .site_store import db, active, reserve, digest, Problem, NAME, checked
 from .site_providers import Kassa
 
 ROOT=Path('/var/lib/coder-sites')
@@ -50,6 +50,17 @@ if(!preview){
 
 
 def page(spec,preview=False):
+    assets=checked(spec).get('photos',{})
+    def images(slot,alt):
+        return ''.join(f'<img class="{slot}" src="{uri}" alt="{alt}" loading="lazy">'
+                       for uri in assets.get(slot,[]))
+    background=''
+    if 'background' in assets:
+        background=('header{background:linear-gradient(#0007,#000b),url("'+
+                    assets['background'][0]+'") center/cover}')
+    gallery=images('gallery','Пример работы')
+    if gallery:
+        gallery='<section aria-label="Галерея">'+gallery+'</section>'
     s={k:escape(v) if isinstance(v,str) else v for k,v in spec.items()}
     options=''.join(f'<option>{t}</option>' for t in s['times'])
     money=(f"{s['price']:,} ₽ · Предоплата {s['deposit']:,} ₽ · Остаток {s['price']-s['deposit']:,} ₽".replace(',',' ')
@@ -63,9 +74,14 @@ header{{color:white;background:{s['color']}}}form{{margin-top:16px;background:wh
 h1{{font:normal clamp(36px,6vw,58px)/1.08 Georgia;margin:25px 0}}
 button,select,input{{width:100%;padding:14px;border:1px solid #b0bcb2;border-radius:12px;font:inherit;margin:7px 0 17px}}
 button{{background:{s['color']};color:white;cursor:pointer}}output{{display:block;font-weight:bold;margin:10px 0}}
-small{{display:block;margin:10px 0}}</style></head>
+small{{display:block;margin:10px 0}}
+img{{display:block;max-width:100%}}.logo{{max-height:72px;margin-bottom:20px}}
+.cover{{width:100%;margin-top:22px;border-radius:14px;max-height:500px;object-fit:cover}}
+section{{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:10px;margin-top:16px}}
+.gallery{{width:100%;aspect-ratio:1;object-fit:cover;border-radius:14px}}
+{background}</style></head>
 <body data-offline="{'yes' if preview else 'no'}"><main>
-<small>{note}</small><header>{s['brand']} · {s['day']}<h1>{s['title']}</h1>{s['intro']}</header>
+<small>{note}</small><header>{images('logo','Логотип')}{s['brand']} · {s['day']}<h1>{s['title']}</h1>{s['intro']}{images('cover','Обложка')}</header>{gallery}
 <form><b>{money}</b><p>Мест на одно время — {s['seats']}</p><label>Выбрать время<select name="slot">
 <option value="">Выбери время</option>{options}</select></label>
 <label>Учебный код, например TEST-A<input name="client" maxlength="15" value="TEST-A" autocomplete="off"></label>
@@ -82,7 +98,7 @@ def app(path,domain,kassa=None):
             typ='text/html' if html else 'application/json'
             start(code,[('Content-Type',typ+'; charset=utf-8'),('Cache-Control','no-store'),
                         ('Content-Length',str(len(body))),('X-Content-Type-Options','nosniff'),
-                        ('Content-Security-Policy',"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'")])
+                        ('Content-Security-Policy',"default-src 'none'; img-src data:; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'")])
             return [body]
         route=env['PATH_INFO']
         match=re.fullmatch('/('+NAME+')/(book|status|pay|version)?',route)

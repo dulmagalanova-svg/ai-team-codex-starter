@@ -23,8 +23,18 @@ class Problem(Exception):
 
 
 def checked(spec):
-    if not isinstance(spec,dict) or spec.keys()!=EXAMPLES['lime'].keys():
+    if not isinstance(spec,dict) or spec.keys()-{'photos'}!=EXAMPLES['lime'].keys():
         raise Problem('Проверь поля site.json по примеру lime.')
+    photos=spec.get('photos',{})
+    if not isinstance(photos,dict) or photos.keys()-{'cover','background','gallery','logo'}:
+        raise Problem('Проверь расположение фотографий.')
+    for slot,items in photos.items():
+        if not isinstance(items,list) or not 1<=len(items)<=(10 if slot=='gallery' else 1):
+            raise Problem('Проверь количество снимков.')
+        for uri in items:
+            if (not isinstance(uri,str) or len(uri)>1_070_000 or
+                    not re.fullmatch(r'data:image/(?:jpeg|png);base64,[A-Za-z0-9+/]+={0,2}',uri)):
+                raise Problem('Проверь формат снимка.')
     for field in ('brand','title','day','intro'):
         value=spec[field]
         if not isinstance(value,str) or not 1<=len(value.strip())<=180 or not value.isprintable():
